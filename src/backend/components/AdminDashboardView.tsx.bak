@@ -1,0 +1,232 @@
+'use client'
+
+import React from 'react';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import type { AdminDashboardState, AdminDashboardHandlers } from '@/backend/hooks/useAdminDashboard';
+
+interface Props {
+  state: AdminDashboardState;
+  handlers: AdminDashboardHandlers;
+}
+
+export const AdminDashboardView = ({ state, handlers }: Props) => {
+  if (state.loading) {
+    return (
+      <div>
+        <p>Loading dashboard overview...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {/* 1. Page Header Area */}
+      <header>
+        <div>
+          <h2>Dashboard Overview</h2>
+          <p>{state.currentDateString}</p>
+        </div>
+        <div>
+          <Button disabled={state.exporting} onClick={handlers.handleExportReport} variant="outline">
+            {state.exporting ? 'Exporting...' : 'Export Report'}
+          </Button>
+          <Button onClick={handlers.loadDashboardData}>
+            Refresh
+          </Button>
+        </div>
+      </header>
+
+      {/* 2. KPI Overview Section (Top Span Grid) */}
+      <section>
+        <Card onClick={handlers.navToRevenueDetails}>
+          <CardHeader>
+            <CardTitle>Total Revenue</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <h3>{state.kpis ? handlers.formatEUR(state.kpis.kpi_total_revenue) : '---'}</h3>
+            <p>Click to view completed bookings</p>
+          </CardContent>
+        </Card>
+
+        <Card onClick={handlers.navToActiveRentals}>
+          <CardHeader>
+            <CardTitle>Active Rentals</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <h3>{state.kpis?.kpi_active_rentals ?? '---'}</h3>
+            <p>Vehicles currently on the road</p>
+          </CardContent>
+        </Card>
+
+        <Card onClick={handlers.navToAllBookings}>
+          <CardHeader>
+            <CardTitle>Total Bookings</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <h3>{state.kpis?.kpi_total_bookings ?? '---'}</h3>
+            <p>All-time booking records</p>
+          </CardContent>
+        </Card>
+
+        <Card onClick={handlers.navToFleetStatus}>
+          <CardHeader>
+            <CardTitle>Total Cars</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <h3>{state.kpis?.kpi_total_cars ?? '---'}</h3>
+            <p>
+              Available: {state.kpis?.kpi_available_cars ?? 0} | 
+              Maintenance: {state.kpis?.kpi_maintenance_cars ?? 0}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card onClick={handlers.navToCustomers}>
+          <CardHeader>
+            <CardTitle>Total Customers</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <h3>{state.kpis?.kpi_total_customers ?? '---'}</h3>
+            <p>Registered customer base</p>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* 3. Main Operational Content (Two-Column Layout) */}
+      <div>
+        {/* Left Column: Recent Bookings */}
+        <section>
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Bookings</CardTitle>
+              <Button variant="ghost" onClick={handlers.navToAllBookings}>View All Bookings</Button>
+            </CardHeader>
+            <CardContent>
+              {state.recentBookings.length === 0 ? (
+                <p>No recent bookings found.</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Booking Code</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Vehicle</TableHead>
+                      <TableHead>Duration</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Total Price</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {state.recentBookings.map((booking) => (
+                      <TableRow key={booking.booking_id}>
+                        <TableCell>{booking.booking_bookingCode}</TableCell>
+                        <TableCell>
+                          <div>{booking.member_name || 'No Name'}</div>
+                          <div>{booking.member_account}</div>
+                        </TableCell>
+                        <TableCell>{booking.car_modelName}</TableCell>
+                        <TableCell>
+                          <div>{handlers.formatDateSafe(booking.booking_pickupDate)}</div>
+                          <div>to</div>
+                          <div>{handlers.formatDateSafe(booking.booking_returnDate)}</div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={
+                            booking.booking_status === 'ACTIVE' || booking.booking_status === 'COMPLETED' ? 'default' :
+                            booking.booking_status === 'CANCELLED' ? 'destructive' : 'secondary'
+                          }>
+                            {state.statusLabels[booking.booking_status]}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{handlers.formatEUR(booking.booking_totalPrice)}</TableCell>
+                        <TableCell>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => handlers.navToBookingDetail(booking.booking_id)}
+                          >
+                            View Details
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
+        {/* Right Column: Attention Required & Quick Access */}
+        <aside>
+          {/* Block A: Urgent Contact Inquiries */}
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                Unread Inquiries 
+                {state.unreadCount > 0 && <Badge variant="destructive">{state.unreadCount}</Badge>}
+              </CardTitle>
+              <Button variant="ghost" onClick={handlers.navToAllUnreadInquiries}>View All</Button>
+            </CardHeader>
+            <CardContent>
+              {state.unreadInquiries.length === 0 ? (
+                <p>No unread inquiries.</p>
+              ) : (
+                <ul>
+                  {state.unreadInquiries.map((inquiry) => (
+                    <li 
+                      key={inquiry.inquiry_id} 
+                      onClick={() => handlers.navToInquiryDetail(inquiry.inquiry_id)}
+                    >
+                      <div>
+                        <strong>{inquiry.inquiry_name}</strong>
+                        <span>{handlers.formatDateSafe(inquiry.inquiry_createdAt)}</span>
+                      </div>
+                      <p>{inquiry.inquiry_subject.length > 40 ? `${inquiry.inquiry_subject.substring(0, 40)}...` : inquiry.inquiry_subject}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Block B: Quick Links */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Management Modules</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <nav>
+                <Button variant="secondary" onClick={handlers.navToFleetStatus}>
+                  Add/Edit Cars
+                </Button>
+                <Button variant="secondary" onClick={handlers.navToPendingBookings}>
+                  Review Pending Bookings
+                </Button>
+                <Button variant="secondary" onClick={handlers.navToCustomers}>
+                  Search Customers
+                </Button>
+              </nav>
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+};

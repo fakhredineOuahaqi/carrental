@@ -1,0 +1,176 @@
+'use client'
+import React from 'react'
+import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
+import type { BookingDetailState, BookingDetailHandlers } from '@/backend/hooks/useBookingDetail'
+
+interface Props {
+  state: BookingDetailState
+  handlers: BookingDetailHandlers
+}
+
+export const BookingDetailView = ({ state, handlers }: Props) => {
+  const { 
+    loading, 
+    updating, 
+    detail, 
+    adminNotes, 
+    availableTransitions, 
+    isLocked, 
+    formattedPickupDate, 
+    formattedReturnDate,
+    labels 
+  } = state;
+
+  if (loading) {
+    return (
+      <div>
+        <p>Loading booking details...</p>
+      </div>
+    );
+  }
+
+  if (!detail) {
+    return (
+      <div>
+        <p>Booking not found or unavailable.</p>
+      </div>
+    );
+  }
+
+  return (
+    <article>
+      <header>
+        <nav>
+          <span>Bookings</span>
+          <span> / </span>
+          <span>{detail.booking_code}</span>
+        </nav>
+        <h1>Booking Reference: {detail.booking_code}</h1>
+        <div>
+          <span>Status: </span>
+          <span>{labels.STATUS_LABELS[detail.booking_status]}</span>
+        </div>
+      </header>
+
+      <main>
+        <section>
+          {/* Left Column: Context & Details */}
+          
+          <aside>
+            <h2>Rental Itinerary</h2>
+            <div>
+              <h3>Pickup</h3>
+              <p>{formattedPickupDate}</p>
+              <p>{detail.pickup_location_name}</p>
+              {detail.pickup_is_airport && <span>Airport Location</span>}
+            </div>
+            
+            <div>
+              <h3>Route Details</h3>
+              <p>Total Duration: {detail.total_days} Day(s)</p>
+              {detail.one_way && <span>One-Way Trip</span>}
+            </div>
+
+            <div>
+              <h3>Dropoff</h3>
+              <p>{formattedReturnDate}</p>
+              <p>{detail.dropoff_location_name}</p>
+              {detail.dropoff_is_airport && <span>Airport Location</span>}
+            </div>
+
+            {detail.customer_message && (
+              <div>
+                <h3>Customer Message</h3>
+                <p>{detail.customer_message}</p>
+              </div>
+            )}
+          </aside>
+
+          <aside>
+            <h2>Customer Profile</h2>
+            <p>Name: {detail.customer_name}</p>
+            <p>Email: {detail.customer_email}</p>
+            <p>Phone: {detail.customer_phone || 'Not provided'}</p>
+            <p>Member Account: {detail.member_account}</p>
+          </aside>
+
+          <aside>
+            <h2>Assigned Vehicle</h2>
+            {detail.car_primary_image_url ? (
+              <img src={detail.car_primary_image_url} alt={detail.car_model_name} />
+            ) : (
+              <div>No Image Available</div>
+            )}
+            <h3>{detail.car_model_name}</h3>
+            <p>Category: {detail.car_category_name}</p>
+            <ul>
+              <li>Transmission: {labels.TRANSMISSION_LABELS[detail.car_transmission]}</li>
+              <li>Fuel: {labels.FUEL_LABELS[detail.car_fuel_type]}</li>
+            </ul>
+          </aside>
+
+          <aside>
+            <h2>Internal Admin Notes</h2>
+            <Textarea
+              value={adminNotes}
+              onChange={handlers.handleNotesChange}
+              placeholder="Enter internal notes here..."
+              disabled={updating}
+            />
+            <Button onClick={handlers.handleNotesSave} disabled={updating}>
+              Save Notes
+            </Button>
+          </aside>
+
+        </section>
+
+        <section>
+          {/* Right Column: Administration & Financials */}
+
+          <aside>
+            <h2>Workflow Control</h2>
+            <p>Current Stage: {labels.STATUS_LABELS[detail.booking_status]}</p>
+            
+            {isLocked ? (
+              <p>Booking finalized and locked.</p>
+            ) : (
+              <div>
+                <p>Available Actions:</p>
+                {availableTransitions.map((status) => (
+                  <Button
+                    key={status}
+                    onClick={() => handlers.handleStatusChange(status)}
+                    disabled={updating}
+                    variant={status === 'CANCELLED' ? 'destructive' : 'default'}
+                  >
+                    Set {labels.STATUS_LABELS[status]}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </aside>
+
+          <aside>
+            <h2>Pricing Summary</h2>
+            <div>
+              <p>Rate Type: {labels.RATE_LABELS[detail.rate_type]}</p>
+              <p>Rate Amount: €{detail.rate_amount.toFixed(2)}</p>
+            </div>
+            <div>
+              <p>Duration Multiplier: x {detail.total_days}</p>
+            </div>
+            <div>
+              <p>Subtotal Itemization: €{detail.total_price.toFixed(2)}</p>
+              <p>Deposit Amount: €{detail.deposit_amount.toFixed(2)}</p>
+            </div>
+            <div>
+              <h3>Grand Total: €{detail.total_price.toFixed(2)}</h3>
+            </div>
+          </aside>
+
+        </section>
+      </main>
+    </article>
+  );
+}

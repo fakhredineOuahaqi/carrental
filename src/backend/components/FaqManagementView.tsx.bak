@@ -1,0 +1,300 @@
+'use client'
+
+import React from 'react';
+import type { FaqCategory } from '@/backend/actions/FaqManagement';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetFooter,
+} from "@/components/ui/sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import type { FaqManagementState, FaqManagementHandlers } from '@/backend/hooks/useFaqManagement';
+
+interface Props {
+  state: FaqManagementState;
+  handlers: FaqManagementHandlers;
+}
+
+export const FaqManagementView = ({ state, handlers }: Props) => {
+  return (
+    <div>
+      <header>
+        <div>
+          <h2>FAQ Management</h2>
+        </div>
+        <div>
+          <Button onClick={handlers.openCreateDrawer}>Add New FAQ</Button>
+        </div>
+      </header>
+
+      <section>
+        <div>
+          <Input
+            placeholder="Search questions or answers..."
+            value={state.keywordFilter}
+            onChange={(e) => handlers.setKeywordFilter(e.target.value)}
+          />
+          <Button onClick={handlers.handleSearch}>Search</Button>
+        </div>
+
+        <div>
+          <Select value={state.routeParams.category || 'ALL'} onValueChange={handlers.handleCategoryFilter}>
+            <SelectTrigger>
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Categories</SelectItem>
+              {Object.entries(state.CATEGORY_LABELS).map(([key, label]) => (
+                <SelectItem key={key} value={key}>{label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <Select value={state.routeParams.status || 'ALL'} onValueChange={handlers.handleStatusFilter}>
+            <SelectTrigger>
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Status</SelectItem>
+              {Object.entries(state.STATUS_LABELS).map(([key, label]) => (
+                <SelectItem key={key} value={key}>{label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <Button variant="secondary" onClick={handlers.handleClearFilters}>
+            Clear Filters
+          </Button>
+        </div>
+      </section>
+
+      <section>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Order</TableHead>
+              <TableHead>Question</TableHead>
+              <TableHead>Category</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {state.isLoading ? (
+              <TableRow>
+                <TableCell colSpan={5}>Loading FAQs...</TableCell>
+              </TableRow>
+            ) : state.list.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5}>No FAQs found matching your criteria.</TableCell>
+              </TableRow>
+            ) : (
+              state.list.map((item, index) => (
+                <TableRow key={item.faq_id}>
+                  <TableCell>
+                    <div>
+                      <span>{item.faq_displayOrder}</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={index === 0}
+                        onClick={() => handlers.handleMoveOrder(index, 'UP')}
+                      >
+                        Up
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={index === state.list.length - 1}
+                        onClick={() => handlers.handleMoveOrder(index, 'DOWN')}
+                      >
+                        Down
+                      </Button>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span>{item.faq_question.length > 50 ? `${item.faq_question.substring(0, 50)}...` : item.faq_question}</span>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{state.CATEGORY_LABELS[item.faq_category]}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={item.faq_status === 'ACTIVE' ? 'default' : 'secondary'}>
+                      {state.STATUS_LABELS[item.faq_status]}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div>
+                      <Button variant="outline" size="sm" onClick={() => handlers.openEditDrawer(item)}>
+                        Edit
+                      </Button>
+                      <Button variant="destructive" size="sm" onClick={() => handlers.setDeleteConfirmId(item.faq_id)}>
+                        Delete
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+
+        <div>
+          <div>
+            <span>Total Records: {state.total}</span>
+          </div>
+          <div>
+            <Button
+              variant="outline"
+              disabled={state.page <= 1 || state.isLoading}
+              onClick={() => handlers.setPage(state.page - 1)}
+            >
+              Previous
+            </Button>
+            <span>Page {state.page}</span>
+            <Button
+              variant="outline"
+              disabled={state.page * state.pageSize >= state.total || state.isLoading}
+              onClick={() => handlers.setPage(state.page + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Add / Edit Drawer */}
+      <Sheet open={state.isDrawerOpen} onOpenChange={handlers.setIsDrawerOpen}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>{state.editingId ? 'Edit FAQ' : 'Create New FAQ'}</SheetTitle>
+          </SheetHeader>
+          
+          <div>
+            <div>
+              <Label>Question</Label>
+              <Input
+                value={state.formData.faq_question}
+                onChange={(e) => handlers.handleFormChange('faq_question', e.target.value)}
+                placeholder="Enter question"
+              />
+            </div>
+
+            <div>
+              <Label>Category</Label>
+              <Select
+                value={state.formData.faq_category}
+                onValueChange={(val: FaqCategory) => handlers.handleFormChange('faq_category', val)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(state.CATEGORY_LABELS).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label>Answer</Label>
+              <Textarea
+                value={state.formData.faq_answer}
+                onChange={(e) => handlers.handleFormChange('faq_answer', e.target.value)}
+                placeholder="Enter answer details"
+                rows={5}
+              />
+            </div>
+
+            <div>
+              <Label>Display Order</Label>
+              <Input
+                type="number"
+                value={state.formData.faq_displayOrder}
+                onChange={(e) => handlers.handleFormChange('faq_displayOrder', Number(e.target.value))}
+              />
+            </div>
+
+            <div>
+              <Label>Status</Label>
+              <div>
+                <span>{state.formData.faq_status === 'ACTIVE' ? 'Active' : 'Inactive'}</span>
+                <Switch
+                  checked={state.formData.faq_status === 'ACTIVE'}
+                  onCheckedChange={(checked) => handlers.handleFormChange('faq_status', checked ? 'ACTIVE' : 'INACTIVE')}
+                />
+              </div>
+            </div>
+          </div>
+
+          <SheetFooter>
+            <Button variant="secondary" onClick={() => handlers.setIsDrawerOpen(false)} disabled={state.isSubmitting}>
+              Cancel
+            </Button>
+            <Button onClick={handlers.handleSaveFaq} disabled={state.isSubmitting}>
+              {state.isSubmitting ? 'Saving...' : 'Save FAQ'}
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog 
+        open={!!state.deleteConfirmId} 
+        onOpenChange={(open) => !open && !state.isDeleting && handlers.setDeleteConfirmId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the FAQ record.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={state.isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handlers.confirmDelete} disabled={state.isDeleting}>
+              {state.isDeleting ? 'Deleting...' : 'Continue'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

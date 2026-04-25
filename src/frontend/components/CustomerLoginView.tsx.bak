@@ -1,0 +1,102 @@
+'use client'
+
+import React from 'react';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { CustomerLoginState, CustomerLoginHandlers } from '@/frontend/hooks/useCustomerLogin';
+
+interface Props {
+  state: CustomerLoginState;
+  handlers: CustomerLoginHandlers;
+}
+
+export const CustomerLoginView = ({ state, handlers }: Props) => {
+  return (
+    <div>
+      {/* 2-Column Dashboard Split */}
+      <div>
+        {/* Left Column: Editorial */}
+        <div>
+          <div>
+            <span>MoroRide</span>
+          </div>
+          <h1>RETURN TO THE JOURNEY</h1>
+          <p>Your premium fleet awaits. Access your dashboard or resume your reservation.</p>
+
+          {state.hasPendingBooking && (
+            <div role="alert">
+              <p>You have a pending reservation in progress. Log in to continue.</p>
+            </div>
+          )}
+        </div>
+
+        {/* Right Column: Ignition Form */}
+        <div>
+          <h2>SIGN IN TO ACCOUNT</h2>
+          
+          <form onSubmit={handlers.handleIgniteSession}>
+            {/* Account Input Group */}
+            <div>
+              <Label>EMAIL OR ACCOUNT ID</Label>
+              <Input
+                type="text"
+                value={state.formValues.identifier}
+                onChange={(e) => handlers.handleFormFieldChange('identifier', e.target.value)}
+                disabled={state.isSubmitting}
+                placeholder="Enter email or account ID"
+              />
+            </div>
+
+            {/* Password Input Group */}
+            <div>
+              <div>
+                <Label>PASSWORD</Label>
+                <Button type="button" variant="link" size="sm">
+                  FORGOT PASSWORD?
+                </Button>
+              </div>
+              <Input
+                type="password"
+                value={state.formValues.password}
+                onChange={(e) => handlers.handleFormFieldChange('password', e.target.value)}
+                disabled={state.isSubmitting}
+                placeholder="Enter password"
+              />
+            </div>
+
+            {/* Inline Error State */}
+            {state.errorMessage && (
+              <div aria-live="polite">
+                <p>{state.errorMessage}</p>
+              </div>
+            )}
+
+            {/* Action Area */}
+            <div>
+              <Button type="submit" disabled={state.isSubmitting} size="lg">
+                {state.isSubmitting ? 'AUTHENTICATING...' : 'IGNITE SESSION'}
+              </Button>
+              
+              <div>
+                <hr />
+                <span>OR</span>
+                <hr />
+              </div>
+
+              <Button 
+                type="button" 
+                variant="outline" 
+                size="lg" 
+                disabled={state.isSubmitting}
+                onClick={handlers.navigateToRegistration}
+              >
+                NEW TO MORORIDE? RESERVE YOUR FIRST VEHICLE
+              </Button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,456 @@
+'use client'
+
+import React from 'react';
+import { format } from "date-fns";
+import type { TransmissionType, FuelType, ArticleCategory } from '@/frontend/actions/Home';
+import type { HomeState, HomeHandlers } from '@/frontend/hooks/useHome';
+
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+
+// ===== 枚举映射 =====
+const TRANSMISSION_LABELS: Record<TransmissionType, string> = {
+  MANUAL: 'Manual',
+  AUTOMATIC: 'Automatic',
+};
+
+const FUEL_LABELS: Record<FuelType, string> = {
+  PETROL: 'Petrol',
+  DIESEL: 'Diesel',
+  HYBRID: 'Hybrid',
+  ELECTRIC: 'Electric',
+};
+
+const ARTICLE_CATEGORY_LABELS: Record<ArticleCategory, string> = {
+  DRIVING_GUIDE: 'Driving Guide',
+  AIRPORT_RENTAL: 'Airport Rental',
+  ROAD_TRIP: 'Road Trip',
+  TRAVEL_TIPS: 'Travel Tips',
+  BUSINESS_TRAVEL: 'Business Travel',
+};
+
+interface Props {
+  state: HomeState;
+  handlers: HomeHandlers;
+}
+
+export const HomeView = ({ state, handlers }: Props) => {
+  if (state.loading) {
+    return (
+      <div>
+        <p>Loading premium experience...</p>
+      </div>
+    );
+  }
+
+  return (
+    <main>
+      {/* Section 1: Cinematic Hero & Dashboard Booking */}
+      <section>
+        <div>
+          <span>PREMIUM MOROCCAN RENTALS</span>
+          <h1>Drive the Midnight Horizon.</h1>
+          <p>Experience Morocco in absolute luxury. Seamless airport pickups, elite fleet, and uncompromised cinematic journeys.</p>
+          <div>
+            <Button onClick={() => window.scrollTo({ top: document.getElementById('booking-card')?.offsetTop, behavior: 'smooth' })}>
+              Book a Rental
+            </Button>
+            <Button variant="outline" onClick={handlers.handleExploreFleet}>
+              Explore Fleet
+            </Button>
+          </div>
+        </div>
+
+        <div id="booking-card">
+          <header>
+            <Label>One-way rental</Label>
+            <Switch checked={state.isOneWay} onCheckedChange={handlers.setIsOneWay} />
+          </header>
+          
+          <div>
+            <div>
+              <Label>Pickup Location</Label>
+              <Select value={state.pickupLocationId} onValueChange={handlers.setPickupLocationId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select Pickup Location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {state.locations.map(loc => (
+                    <SelectItem key={loc.location_id} value={loc.location_id}>
+                      {loc.location_name} {loc.location_isAirport ? '✈️' : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {state.isOneWay && (
+              <div>
+                <Label>Dropoff Location</Label>
+                <Select value={state.dropoffLocationId} onValueChange={handlers.setDropoffLocationId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select Dropoff Location" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {state.locations.map(loc => (
+                      <SelectItem key={loc.location_id} value={loc.location_id}>
+                        {loc.location_name} {loc.location_isAirport ? '✈️' : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div>
+              <Label>Pickup Date</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline">
+                    {state.pickupDate ? format(state.pickupDate, 'PPP') : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent>
+                  <Calendar
+                    mode="single"
+                    selected={state.pickupDate}
+                    onSelect={handlers.setPickupDate}
+                    disabled={(date) => date < new Date()}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            <div>
+              <Label>Return Date</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline">
+                    {state.returnDate ? format(state.returnDate, 'PPP') : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent>
+                  <Calendar
+                    mode="single"
+                    selected={state.returnDate}
+                    onSelect={handlers.setReturnDate}
+                    disabled={(date) => (state.pickupDate ? date <= state.pickupDate : date < new Date())}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            <div>
+              <Button onClick={handlers.handleSearchSubmit}>Search Vehicles</Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2: Trust Metrics Strip */}
+      <section>
+        <div>
+          <div>
+            <span>Icon</span>
+            <strong>{state.metrics?.metrics_clients || 0}</strong>
+            <p>Clients</p>
+          </div>
+          <div>
+            <span>Icon</span>
+            <strong>{state.metrics?.metrics_cars || 0}</strong>
+            <p>Premium Cars</p>
+          </div>
+          <div>
+            <span>Icon</span>
+            <strong>{state.metrics?.metrics_locations || 0}</strong>
+            <p>Pickup Points</p>
+          </div>
+          <div>
+            <span>Icon</span>
+            <strong>24/7</strong>
+            <p>Elite Support</p>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3: The Moroccan Experience */}
+      <section>
+        <div>
+          <figure>
+            <img src="placeholder-primary.jpg" alt="Moroccan Experience" />
+            <img src="placeholder-secondary.jpg" alt="Luxury Details" />
+          </figure>
+        </div>
+        <div>
+          <span>ABOUT US</span>
+          <h2>The Moroccan Experience</h2>
+          <ul>
+            <li>
+              <span>Icon</span>
+              <strong>Local Morocco Positioning</strong>
+              <p>Deep expertise in navigating Moroccan landscapes.</p>
+            </li>
+            <li>
+              <span>Icon</span>
+              <strong>Premium Vehicle Care</strong>
+              <p>Impeccably maintained fleet for your safety.</p>
+            </li>
+            <li>
+              <span>Icon</span>
+              <strong>Flexible Pickup & Return</strong>
+              <p>Designed around your exclusive itinerary.</p>
+            </li>
+          </ul>
+          <Button onClick={handlers.handleExploreFleet}>Discover More</Button>
+        </div>
+      </section>
+
+      {/* Section 4: Elite Services Showcase */}
+      <section>
+        <header>
+          <span>SERVICES</span>
+          <h2>Elite Services Showcase</h2>
+        </header>
+        <div>
+          {state.services.length === 0 ? (
+            <p>No services available.</p>
+          ) : (
+            state.services.map(svc => (
+              <article key={svc.service_id}>
+                {svc.service_iconUrl && <img src={svc.service_iconUrl} alt="Service Icon" />}
+                <h3>{svc.service_title}</h3>
+                <p>{svc.service_description}</p>
+                {svc.service_benefits?.items && (
+                  <ul>
+                    {svc.service_benefits.items.map((benefit, idx) => (
+                      <li key={idx}>{benefit}</li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Section 5: Featured Fleet */}
+      <section>
+        <header>
+          <span>FLEET</span>
+          <h2>Featured Fleet</h2>
+        </header>
+        <div>
+          <Button 
+            variant={state.selectedCategoryId === 'all' ? 'default' : 'outline'}
+            onClick={() => handlers.setSelectedCategoryId('all')}
+          >
+            All Models
+          </Button>
+          {state.categories.map(cat => (
+            <Button 
+              key={cat.category_id}
+              variant={state.selectedCategoryId === cat.category_id ? 'default' : 'outline'}
+              onClick={() => handlers.setSelectedCategoryId(cat.category_id)}
+            >
+              {cat.category_name}
+            </Button>
+          ))}
+        </div>
+        <div>
+          {state.filteredCars.length === 0 ? (
+            <p>No vehicles found for this category.</p>
+          ) : (
+            state.filteredCars.map(car => (
+              <article key={car.car_id}>
+                <img src={car.car_primaryImageUrl} alt={car.car_modelName} />
+                <div>
+                  <h3>{car.car_modelName}</h3>
+                  <span>{car.category_name}</span>
+                </div>
+                <div>
+                  <span>Icon {TRANSMISSION_LABELS[car.car_transmission]}</span>
+                  <span>Icon {FUEL_LABELS[car.car_fuelType]}</span>
+                  <span>Icon {car.car_seats} Seats</span>
+                </div>
+                <div>
+                  <strong>€{car.car_dailyRate.toFixed(2)} / day</strong>
+                  <Button onClick={() => handlers.navigateToCarDetail(car.car_slug)}>
+                    Reserve
+                  </Button>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Section 6: How It Works */}
+      <section>
+        <header>
+          <h2>How It Works</h2>
+        </header>
+        <div>
+          <article>
+            <span>01</span>
+            <span>Icon</span>
+            <h3>Select Vehicle</h3>
+            <p>Browse our premium fleet and find your perfect match.</p>
+          </article>
+          <article>
+            <span>02</span>
+            <span>Icon</span>
+            <h3>Book & Confirm</h3>
+            <p>Reserve securely with instant confirmation and flexible dates.</p>
+          </article>
+          <article>
+            <span>03</span>
+            <span>Icon</span>
+            <h3>Drive Morocco</h3>
+            <p>Pick up your keys and embark on your cinematic journey.</p>
+          </article>
+        </div>
+      </section>
+
+      {/* Section 7: Cinematic Experience Visual */}
+      <section>
+        <div>
+          <button>Play Video</button>
+          <h2>Uncompromised Cinematic Journeys</h2>
+        </div>
+      </section>
+
+      {/* Section 8: Why Choose Us */}
+      <section>
+        <div>
+          <article>
+            <span>Icon</span>
+            <h3>Transparency</h3>
+            <p>No hidden fees. Crystal clear pricing from the start.</p>
+          </article>
+          <article>
+            <span>Icon</span>
+            <h3>Coverage</h3>
+            <p>Comprehensive protection plans for total peace of mind.</p>
+          </article>
+          <article>
+            <span>Icon</span>
+            <h3>Reliability</h3>
+            <p>24/7 roadside assistance wherever you are in Morocco.</p>
+          </article>
+          <article>
+            <span>Icon</span>
+            <h3>Premium</h3>
+            <p>Only the highest quality vehicles make it to our fleet.</p>
+          </article>
+        </div>
+      </section>
+
+      {/* Section 9: Morocco Access Locations */}
+      <section>
+        <header>
+          <h2>Morocco Access Locations</h2>
+          <Button variant="link" onClick={handlers.handleExploreFleet}>View All Locations</Button>
+        </header>
+        <div>
+          {state.locations.length === 0 ? (
+            <p>No locations available.</p>
+          ) : (
+            state.locations.map(loc => (
+              <article key={loc.location_id}>
+                {loc.location_imageUrl && <img src={loc.location_imageUrl} alt={loc.location_name} />}
+                {loc.location_isAirport && <span>✈ Airport Pickup</span>}
+                <div>
+                  <h3>{loc.location_cityName}</h3>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Section 10: Client Testimonials */}
+      <section>
+        <header>
+          <h2>Client Testimonials</h2>
+          <p>Verified 5-star premium experiences.</p>
+        </header>
+        <div>
+          {state.testimonials.length === 0 ? (
+            <p>No testimonials available yet.</p>
+          ) : (
+            state.testimonials.map(test => (
+              <article key={test.testimonial_id}>
+                <div>
+                  {Array.from({ length: test.testimonial_rating }).map((_, i) => (
+                    <span key={i}>★</span>
+                  ))}
+                </div>
+                <p>"{test.testimonial_quote}"</p>
+                <div>
+                  {test.testimonial_photoUrl && <img src={test.testimonial_photoUrl} alt={test.testimonial_customerName} />}
+                  <div>
+                    <strong>{test.testimonial_customerName}</strong>
+                    <span>{test.testimonial_travelerType}</span>
+                  </div>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+        <div>
+          <Button variant="outline">Prev</Button>
+          <Button variant="outline">Next</Button>
+        </div>
+      </section>
+
+      {/* Section 11: Editorial & Journals */}
+      <section>
+        <header>
+          <h2>Editorial & Journals</h2>
+        </header>
+        <div>
+          {state.articles.length === 0 ? (
+            <p>No articles published yet.</p>
+          ) : (
+            state.articles.map(art => (
+              <article key={art.article_id}>
+                <img src={art.article_featuredImageUrl} alt={art.article_title} />
+                <span>{ARTICLE_CATEGORY_LABELS[art.article_category]}</span>
+                <div>
+                  <h3>{art.article_title}</h3>
+                  <p>{art.article_excerpt}</p>
+                  <div>
+                    <span>{art.article_estimatedReadTime} min read</span>
+                    <Button variant="link" onClick={() => handlers.navigateToBlogDetail(art.article_slug)}>
+                      Read Article
+                    </Button>
+                  </div>
+                </div>
+              </article>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Section 12: Final Conversion Block */}
+      <section>
+        <div>
+          <h2>Begin Your Journey Today</h2>
+          <p>Experience the ultimate luxury car rental service in Morocco. Available 24/7.</p>
+          <div>
+            <Button onClick={() => window.scrollTo({ top: document.getElementById('booking-card')?.offsetTop, behavior: 'smooth' })}>
+              Book Your Car
+            </Button>
+            <Button variant="outline">
+              Contact Us
+            </Button>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+};

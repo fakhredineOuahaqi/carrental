@@ -1,0 +1,128 @@
+'use client'
+import React from 'react'
+import { Button } from '@/components/ui/button';
+import type { ServicesState, ServicesHandlers } from '@/frontend/hooks/useServices'
+
+interface Props {
+  state: ServicesState
+  handlers: ServicesHandlers
+}
+
+export const ServicesView = ({ state, handlers }: Props) => {
+  const { services, isLoading } = state;
+  const { handleServiceClick, handleExploreFleetClick, handleContactConciergeClick } = handlers;
+
+  return (
+    <main>
+      {/* 1. Hero Section */}
+      <section>
+        <nav>
+          <span>Home</span>
+          <span>/</span>
+          <span>Services</span>
+        </nav>
+        <h1>UNCOMPROMISING LUXURY & CHAUFFEUR SERVICES</h1>
+        <p>Elevate your Moroccan journey with our premium fleet, dedicated chauffeurs, and bespoke travel solutions tailored to the highest standards.</p>
+      </section>
+
+      {/* 2. Premium Services Grid Section */}
+      <section>
+        <h2>Our Premium Services</h2>
+        
+        {isLoading && (
+          <div>Loading premium services...</div>
+        )}
+
+        {!isLoading && services.length === 0 && (
+          <div>No active services available at the moment.</div>
+        )}
+
+        {!isLoading && services.length > 0 && (
+          <div>
+            {services.map((service) => (
+              <article key={service.service_id} id={service.service_slug}>
+                <header>
+                  {service.service_imageUrl && (
+                    <img 
+                      src={service.service_imageUrl} 
+                      alt={service.service_title}
+                    />
+                  )}
+                  {service.service_iconUrl && (
+                    <div>
+                      <img 
+                        src={service.service_iconUrl} 
+                        alt={`${service.service_title} icon`}
+                      />
+                    </div>
+                  )}
+                </header>
+                
+                <div>
+                  <h3>{service.service_title}</h3>
+                  <p>{service.service_description}</p>
+                  
+                  {service.service_benefitsJson?.items && service.service_benefitsJson.items.length > 0 && (
+                    <ul>
+                      {service.service_benefitsJson.items.map((benefit, index) => (
+                        <li key={index}>
+                          <span>✓</span>
+                          <span>{benefit}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <footer>
+                  <Button onClick={() => handleServiceClick(service.service_slug)}>
+                    Book Service
+                  </Button>
+                </footer>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 3. Service Highlights Strip */}
+      <section>
+        <div>
+          <article>
+            <span>📅</span>
+            <h3>Seamless Scheduling</h3>
+            <p>24/7 delivery and collection across all major Moroccan airports and luxury hotels.</p>
+          </article>
+          
+          <article>
+            <span>🗺️</span>
+            <h3>Kingdom-Wide Access</h3>
+            <p>From the bustling streets of Marrakech to the serene dunes of Merzouga.</p>
+          </article>
+          
+          <article>
+            <span>🛡️</span>
+            <h3>White-Glove Support</h3>
+            <p>Dedicated concierge desk and roadside assistance for absolute peace of mind.</p>
+          </article>
+        </div>
+      </section>
+
+      {/* 4. Final Conversion Banner */}
+      <section>
+        <div>
+          <h2>CURATE YOUR MOROCCAN EXPERIENCE</h2>
+          <p>Select your ultimate driving machine or allow our concierge to design a bespoke transport itinerary.</p>
+          <div>
+            <Button variant="default" onClick={handleExploreFleetClick}>
+              View Fleet
+            </Button>
+            <Button variant="outline" onClick={handleContactConciergeClick}>
+              Contact
+            </Button>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}

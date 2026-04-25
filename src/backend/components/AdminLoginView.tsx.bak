@@ -1,0 +1,79 @@
+'use client'
+import React from 'react'
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import type { AdminLoginState, AdminLoginHandlers } from '@/backend/hooks/useAdminLogin'
+
+interface Props {
+  state: AdminLoginState
+  handlers: AdminLoginHandlers
+}
+
+export const AdminLoginView = ({ state, handlers }: Props) => {
+  return (
+    <main>
+      <div>
+        {/* Cinematic Background Layer Structure */}
+        <div aria-hidden="true" />
+        
+        {/* Authentication Panel */}
+        <Card>
+          <CardHeader>
+            <div>MoroRide Admin</div>
+            <CardTitle>Portal Access</CardTitle>
+            <CardDescription>Enter credentials to manage operations</CardDescription>
+          </CardHeader>
+          
+          <CardContent>
+            <form onSubmit={handlers.handleSubmit}>
+              <fieldset disabled={state.isLoading}>
+                <div>
+                  <Label htmlFor="account">Account</Label>
+                  <Input
+                    id="account"
+                    type="text"
+                    value={state.formData.account}
+                    onChange={(e) => handlers.handleFieldChange('account', e.target.value)}
+                    placeholder="Enter admin account"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    value={state.formData.password}
+                    onChange={(e) => handlers.handleFieldChange('password', e.target.value)}
+                    placeholder="Enter your password"
+                    required
+                  />
+                </div>
+
+                {state.inlineError && (
+                  <div role="alert">
+                    <span>{state.inlineError}</span>
+                  </div>
+                )}
+
+                <Button type="submit" disabled={state.isLoading}>
+                  {state.isLoading ? 'Authenticating...' : 'Sign In'}
+                </Button>
+              </fieldset>
+            </form>
+          </CardContent>
+          
+          <CardFooter>
+            <span>System access required?</span>
+            <Button variant="link" onClick={handlers.handleGoToRegister} disabled={state.isLoading}>
+              Register
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
+    </main>
+  );
+}

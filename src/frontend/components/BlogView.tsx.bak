@@ -1,0 +1,214 @@
+'use client'
+
+import React from 'react';
+import type { BlogState, BlogHandlers } from '@/frontend/hooks/useBlog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+
+interface Props {
+  state: BlogState;
+  handlers: BlogHandlers;
+}
+
+export const BlogView = ({ state, handlers }: Props) => {
+  const {
+    isLoading,
+    featuredArticle,
+    articleList,
+    totalArticles,
+    newsletterEmail,
+    isSubscribing,
+    currentCategory,
+    currentPage,
+    totalPages,
+    paginationPages,
+    isEmpty,
+    categoryLabels,
+    categories,
+  } = state;
+
+  const {
+    handleCategoryClick,
+    handleAllArticlesClick,
+    handlePageChange,
+    handleReadArticle,
+    handleNewsletterChange,
+    handleNewsletterSubmit,
+  } = handlers;
+
+  return (
+    <main>
+      {/* 1. Hero Section */}
+      <section>
+        <p>Home &gt; The Morocco Journal</p>
+        <h1>THE MOROCCO JOURNAL</h1>
+        <p>Expert driving guides, premium travel itineraries, and exclusive insider knowledge for navigating Morocco in absolute luxury.</p>
+      </section>
+
+      {/* 2. Category Navigation Bar */}
+      <nav>
+        <Button 
+          variant={currentCategory === '' ? 'default' : 'outline'} 
+          onClick={handleAllArticlesClick}
+        >
+          ALL ARTICLES
+        </Button>
+        {categories.map(cat => (
+          <Button 
+            key={cat} 
+            variant={currentCategory === cat ? 'default' : 'outline'} 
+            onClick={() => handleCategoryClick(cat)}
+          >
+            {categoryLabels[cat]}
+          </Button>
+        ))}
+      </nav>
+
+      <Separator />
+
+      {/* Loading State */}
+      {isLoading && (
+        <section>
+          <p>Loading journal entries...</p>
+        </section>
+      )}
+
+      {/* Empty State */}
+      {isEmpty && (
+        <section>
+          <h2>No articles found</h2>
+          <p>We could not find any journal entries matching your criteria. Please check back later or select a different category.</p>
+        </section>
+      )}
+
+      {/* Data State */}
+      {!isLoading && !isEmpty && (
+        <>
+          {/* 3. Featured Article Section */}
+          {featuredArticle && (
+            <section>
+              <div>
+                <img 
+                  src={featuredArticle.article_featuredImageUrl} 
+                  alt={featuredArticle.article_title} 
+                />
+              </div>
+              <div>
+                <p>
+                  <span>{categoryLabels[featuredArticle.article_category]}</span> | 
+                  <span> {featuredArticle.article_publishDate} </span>
+                  • {featuredArticle.article_estimatedReadTime} Min Read
+                </p>
+                <h2>{featuredArticle.article_title}</h2>
+                <p>{featuredArticle.article_excerpt}</p>
+                
+                {featuredArticle.article_tagsJson?.items && featuredArticle.article_tagsJson.items.length > 0 && (
+                  <div>
+                    {featuredArticle.article_tagsJson.items.map((tag, idx) => (
+                      <Badge key={idx} variant="outline">{tag}</Badge>
+                    ))}
+                  </div>
+                )}
+                
+                <Button onClick={() => handleReadArticle(featuredArticle.article_slug)}>
+                  READ FULL STORY
+                </Button>
+              </div>
+            </section>
+          )}
+
+          {/* 4. Article Grid Section */}
+          {articleList.length > 0 && (
+            <section>
+              <div>
+                {articleList.map(article => (
+                  <Card key={article.article_id}>
+                    <CardHeader>
+                      <img 
+                        src={article.article_featuredImageUrl} 
+                        alt={article.article_title} 
+                      />
+                      <Badge>{categoryLabels[article.article_category]}</Badge>
+                    </CardHeader>
+                    <CardContent>
+                      <p>
+                        {article.article_publishDate} • {article.article_estimatedReadTime} Min Read
+                      </p>
+                      <h3>{article.article_title}</h3>
+                      <p>{article.article_excerpt}</p>
+                    </CardContent>
+                    <CardFooter>
+                      <Button variant="link" onClick={() => handleReadArticle(article.article_slug)}>
+                        Read Article &rarr;
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 5. Pagination Section */}
+          {totalArticles > 0 && (
+            <nav>
+              <Button 
+                variant="outline" 
+                disabled={currentPage <= 1} 
+                onClick={() => handlePageChange(currentPage - 1)}
+              >
+                Previous
+              </Button>
+              
+              <div>
+                {paginationPages.map(p => (
+                  <Button 
+                    key={p} 
+                    variant={currentPage === p ? 'default' : 'ghost'}
+                    onClick={() => handlePageChange(p)}
+                  >
+                    {p}
+                  </Button>
+                ))}
+              </div>
+
+              <Button 
+                variant="outline" 
+                disabled={currentPage >= totalPages} 
+                onClick={() => handlePageChange(currentPage + 1)}
+              >
+                Next
+              </Button>
+            </nav>
+          )}
+        </>
+      )}
+
+      {/* 6. Premium Newsletter/Conversion Block */}
+      <section>
+        <div>
+          <h2>Unlock the Open Road.</h2>
+          <p>Subscribe for exclusive fleet updates, tailored Moroccan itineraries, and private booking privileges.</p>
+        </div>
+        <div>
+          <Input 
+            type="email" 
+            placeholder="Enter your email" 
+            value={newsletterEmail}
+            onChange={handleNewsletterChange}
+            disabled={isSubscribing}
+          />
+          <Button 
+            onClick={handleNewsletterSubmit}
+            disabled={isSubscribing}
+          >
+            {isSubscribing ? 'SUBSCRIBING...' : 'SUBSCRIBE'}
+          </Button>
+        </div>
+      </section>
+
+    </main>
+  );
+}

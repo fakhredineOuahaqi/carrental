@@ -1,0 +1,289 @@
+'use client'
+
+import React from 'react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { FleetDetailState, FleetDetailHandlers } from '@/frontend/hooks/useFleetDetail'
+
+interface Props {
+  state: FleetDetailState
+  handlers: FleetDetailHandlers
+}
+
+export const FleetDetailView = ({ state, handlers }: Props) => {
+  const {
+    initLoading,
+    car,
+    relatedCars,
+    locations,
+    activeImageUrl,
+    bookingForm,
+    priceEst,
+    calculatingPrice,
+    submitting,
+    isAvailable,
+    labels
+  } = state
+
+  if (initLoading) {
+    return (
+      <main>
+        <section>
+          <Skeleton />
+          <Skeleton />
+        </section>
+      </main>
+    )
+  }
+
+  if (!car) {
+    return (
+      <main>
+        <section>
+          <header>
+            <h1>Vehicle Not Found</h1>
+          </header>
+          <p>Please select a valid vehicle from our fleet.</p>
+        </section>
+      </main>
+    )
+  }
+
+  return (
+    <main>
+      {/* Section 1: Cinematic Gallery & Identity Layer */}
+      <section>
+        <header>
+          <nav>
+            <span>Home</span> / <span>Fleet</span> / <span>{car.category_name}</span> / <span>{car.model_name}</span>
+          </nav>
+        </header>
+
+        <figure>
+          <img src={activeImageUrl || car.primary_image_url} alt={car.model_name} />
+        </figure>
+
+        <nav>
+          <ul>
+            <li onClick={() => handlers.setActiveImageUrl(car.primary_image_url)}>
+              <img src={car.primary_image_url} alt="Primary" />
+            </li>
+            {car.gallery?.map(img => (
+              <li key={img.image_id} onClick={() => handlers.setActiveImageUrl(img.image_url)}>
+                <img src={img.image_url} alt={img.alt_text || 'Gallery'} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <article>
+          <span>{car.category_name}</span>
+          <h1>{car.model_name}</h1>
+          <p>{car.short_description}</p>
+          <span>{labels.status[car.status]}</span>
+        </article>
+      </section>
+
+      {/* Section 2: Core Details & Booking Interface */}
+      <section>
+        {/* Left Column: Vehicle Intelligence */}
+        <div>
+          <ul>
+            <li>Seats: {car.seats}</li>
+            <li>Doors: {car.doors}</li>
+            <li>Transmission: {labels.transmission[car.transmission]}</li>
+            <li>Fuel: {labels.fuel[car.fuel_type]}</li>
+            <li>Luggage: {car.luggage}</li>
+          </ul>
+
+          <article>
+            <h2>Technical Specifications</h2>
+            <dl>
+              <dt>Engine</dt>
+              <dd>{car.engine || 'N/A'}</dd>
+              <dt>Year</dt>
+              <dd>{car.year || 'N/A'}</dd>
+              <dt>Color</dt>
+              <dd>{car.color || 'N/A'}</dd>
+              <dt>Category</dt>
+              <dd>{car.category_name}</dd>
+            </dl>
+          </article>
+
+          <article>
+            <h2>Premium Configurations</h2>
+            <ul>
+              {car.amenities?.items && car.amenities.items.length > 0 ? (
+                car.amenities.items.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))
+              ) : (
+                <li>No premium configurations listed.</li>
+              )}
+            </ul>
+          </article>
+
+          <article>
+            <h2>Rental Conditions</h2>
+            <ul>
+              <li>Mileage Policy: {car.mileage_policy_text || 'Standard Policy'}</li>
+              <li>Fuel Policy: {car.fuel_policy_text || 'Standard Policy'}</li>
+              <li>Minimum Age: {car.minimum_age} years</li>
+              <li>Driver License Requirement: {car.driver_license_requirement || 'Valid Standard License'}</li>
+              <li>Insurance Note: {car.insurance_note || 'Standard Insurance Included'}</li>
+            </ul>
+          </article>
+
+          {car.description && (
+            <article>
+              <p>{car.description}</p>
+            </article>
+          )}
+        </div>
+
+        {/* Right Column: Booking Command Center */}
+        <aside>
+          <header>
+            <Tabs defaultValue="DAILY">
+              <TabsList>
+                <TabsTrigger value="DAILY">DAILY</TabsTrigger>
+                <TabsTrigger value="WEEKLY">WEEKLY</TabsTrigger>
+                <TabsTrigger value="MONTHLY">MONTHLY</TabsTrigger>
+              </TabsList>
+              <TabsContent value="DAILY">
+                <span>€ {car.daily_rate} / Day</span>
+              </TabsContent>
+              <TabsContent value="WEEKLY">
+                <span>€ {car.weekly_rate !== null ? car.weekly_rate : car.daily_rate * 7} / Week</span>
+              </TabsContent>
+              <TabsContent value="MONTHLY">
+                <span>€ {car.monthly_rate !== null ? car.monthly_rate : car.daily_rate * 30} / Month</span>
+              </TabsContent>
+            </Tabs>
+            <p>Deposit requirement: € {car.deposit_amount}</p>
+          </header>
+
+          <form onSubmit={e => e.preventDefault()}>
+            <fieldset>
+              <label>Pickup Location</label>
+              <Select
+                value={bookingForm.pickupLocationId}
+                onValueChange={(v) => handlers.handleFormChange('pickupLocationId', v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select pickup location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {locations.map(loc => (
+                    <SelectItem key={loc.location_id} value={loc.location_id}>
+                      {loc.name} {loc.is_airport && `(${loc.airport_code})`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </fieldset>
+
+            <fieldset>
+              <label>Drop-off Location</label>
+              <Select
+                value={bookingForm.dropoffLocationId}
+                onValueChange={(v) => handlers.handleFormChange('dropoffLocationId', v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select drop-off location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {locations.map(loc => (
+                    <SelectItem key={loc.location_id} value={loc.location_id}>
+                      {loc.name} {loc.is_airport && `(${loc.airport_code})`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </fieldset>
+
+            <fieldset>
+              <label>Pickup Date & Time</label>
+              <Input
+                type="datetime-local"
+                value={bookingForm.pickupDate}
+                onChange={(e) => handlers.handleInputChange('pickupDate', e)}
+                onCompositionStart={handlers.handleInputCompositionStart}
+                onCompositionEnd={(e: any) => handlers.handleInputCompositionEnd('pickupDate', e)}
+              />
+            </fieldset>
+
+            <fieldset>
+              <label>Return Date & Time</label>
+              <Input
+                type="datetime-local"
+                value={bookingForm.returnDate}
+                onChange={(e) => handlers.handleInputChange('returnDate', e)}
+                onCompositionStart={handlers.handleInputCompositionStart}
+                onCompositionEnd={(e: any) => handlers.handleInputCompositionEnd('returnDate', e)}
+              />
+            </fieldset>
+
+            {calculatingPrice && <p>Calculating estimated price...</p>}
+            {!calculatingPrice && priceEst && (
+              <div>
+                <p>Base Rate ({labels.rateType[priceEst.rate_type]}): € {priceEst.rate_amount}</p>
+                <p>Total Days: {priceEst.total_days}</p>
+                <h3>Total Estimated Price: € {priceEst.total_price}</h3>
+              </div>
+            )}
+
+            <Button
+              disabled={!isAvailable || submitting || (!!bookingForm.pickupDate && !!bookingForm.returnDate && !priceEst)}
+              onClick={handlers.submitBookingForm}
+            >
+              {!isAvailable ? 'CURRENTLY UNAVAILABLE' : submitting ? 'PROCESSING...' : 'RESERVE THIS VEHICLE'}
+            </Button>
+          </form>
+        </aside>
+      </section>
+
+      {/* Section 3: Fleet Continuation (Related Vehicles) */}
+      <section>
+        <header>
+          <h2>Explore Similar Vehicles</h2>
+        </header>
+
+        <ul>
+          {relatedCars.length > 0 ? (
+            relatedCars.map(rc => (
+              <li key={rc.car_id}>
+                <article>
+                  <figure onClick={() => handlers.navigateToCar(rc.car_slug)}>
+                    <img src={rc.primary_image_url} alt={rc.model_name} />
+                  </figure>
+                  <div>
+                    <span>{rc.category_name}</span>
+                    <h3>{rc.model_name}</h3>
+                    <ul>
+                      <li>Seats: {rc.seats}</li>
+                      <li>Trans: {labels.transmission[rc.transmission]}</li>
+                      <li>Fuel: {labels.fuel[rc.fuel_type]}</li>
+                    </ul>
+                    <p>€ {rc.daily_rate} / day</p>
+                  </div>
+                </article>
+              </li>
+            ))
+          ) : (
+            <li>No related vehicles found in this category.</li>
+          )}
+        </ul>
+      </section>
+    </main>
+  )
+}

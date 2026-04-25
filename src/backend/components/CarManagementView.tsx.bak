@@ -1,0 +1,452 @@
+'use client'
+
+import React from 'react';
+import { CarManagement } from '@/backend/route-params';
+import { 
+  STATUS_LABELS, 
+  TRANSMISSION_LABELS, 
+  FUEL_LABELS,
+  type CarManagementState, 
+  type CarManagementHandlers 
+} from '@/backend/hooks/useCarManagement';
+
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+
+import type { 
+  CarStatus, 
+  TransmissionType, 
+  FuelType 
+} from '@/backend/actions/CarManagement';
+
+interface Props {
+  state: CarManagementState;
+  handlers: CarManagementHandlers;
+}
+
+export const CarManagementView = ({ state, handlers }: Props) => {
+  const renderList = () => (
+    <div>
+      <header>
+        <h1>Fleet Management</h1>
+        <Badge variant="secondary">{state.total} Vehicles</Badge>
+        <Button onClick={() => handlers.setIsCreating(true)}>Add New Vehicle</Button>
+      </header>
+
+      <section>
+        <div>
+          <Input 
+            placeholder="Search by model..." 
+            value={state.tempKeyword}
+            onChange={(e) => handlers.setTempKeyword(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handlers.handleSearch()}
+          />
+          <Button onClick={handlers.handleSearch}>Search</Button>
+        </div>
+
+        <Select 
+          value={state.params.categoryId} 
+          onValueChange={(val) => CarManagement.navigateToByCategory(handlers.router, { categoryId: val })}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="All Categories" />
+          </SelectTrigger>
+          <SelectContent>
+            {state.categories.map(c => (
+              <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select 
+          value={state.params.status} 
+          onValueChange={(val) => CarManagement.navigateToByStatus(handlers.router, { status: val })}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="All Statuses" />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(STATUS_LABELS).map(([key, label]) => (
+              <SelectItem key={key} value={key}>{label}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Button variant="outline" onClick={handlers.handleResetFilters}>Reset Filters</Button>
+      </section>
+
+      <main>
+        {state.loading ? (
+          <p>Loading inventory...</p>
+        ) : state.list.length === 0 ? (
+          <p>No vehicles found.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Vehicle</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Specs</TableHead>
+                <TableHead>Economics</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {state.list.map(car => (
+                <TableRow key={car.id}>
+                  <TableCell>
+                    {car.primaryImageUrl ? <img src={car.primaryImageUrl} alt={car.modelName} width={60} height={40} /> : <span>No Image</span>}
+                    <p>{car.modelName}</p>
+                    <p>{car.year || 'N/A'}</p>
+                  </TableCell>
+                  <TableCell>{car.categoryName}</TableCell>
+                  <TableCell>
+                    <p>{TRANSMISSION_LABELS[car.transmission]}</p>
+                    <p>{FUEL_LABELS[car.fuelType]}</p>
+                    <p>{car.seats} Seats</p>
+                  </TableCell>
+                  <TableCell>
+                    <p>€{car.dailyRate}/day</p>
+                    <p>Dep: €{car.depositAmount}</p>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={car.status === 'AVAILABLE' ? 'default' : 'secondary'}>
+                      {STATUS_LABELS[car.status]}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Button variant="ghost" onClick={() => CarManagement.navigateToEdit(handlers.router, { carId: car.id })}>
+                      Edit
+                    </Button>
+                    <Button 
+                      variant="destructive" 
+                      onClick={() => handlers.handleDelete(car.id)}
+                      disabled={car.hasActiveBookings}
+                    >
+                      Delete
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </main>
+
+      <footer>
+        <Button 
+          disabled={state.page <= 1} 
+          onClick={() => handlers.setPage(p => p - 1)}
+        >
+          Previous
+        </Button>
+        <span>Page {state.page}</span>
+        <Button 
+          disabled={state.list.length < state.pageSize} 
+          onClick={() => handlers.setPage(p => p + 1)}
+        >
+          Next
+        </Button>
+      </footer>
+    </div>
+  );
+
+  const renderForm = () => {
+    if (state.formLoading) return <p>Loading vehicle details...</p>;
+
+    return (
+      <div>
+        <header>
+          <Button variant="ghost" onClick={handlers.handleCloseForm}>Back to Fleet</Button>
+          <h2>{state.params.carId ? `Edit Vehicle: ${state.formData.modelName}` : 'Register New Vehicle'}</h2>
+          <Button variant="outline" onClick={handlers.handleCloseForm}>Cancel</Button>
+          <Button onClick={handlers.handleSave} disabled={state.saving}>
+            {state.saving ? 'Saving...' : 'Save Vehicle'}
+          </Button>
+        </header>
+
+        <form onSubmit={e => e.preventDefault()}>
+          <fieldset>
+            <legend>Core Information</legend>
+            <label>Model Name
+              <Input 
+                value={state.formData.modelName} 
+                onChange={e => handlers.handleFormFieldChange('modelName', e.target.value)} 
+                placeholder="e.g. Dacia Duster"
+              />
+            </label>
+            <label>Slug
+              <Input 
+                value={state.formData.slug} 
+                onChange={e => handlers.handleFormFieldChange('slug', e.target.value.toLowerCase())} 
+                placeholder="e.g. dacia-duster"
+              />
+            </label>
+            <label>Category
+              <Select 
+                value={state.formData.categoryId} 
+                onValueChange={(val) => handlers.handleFormFieldChange('categoryId', val)}
+              >
+                <SelectTrigger><SelectValue placeholder="Select Category" /></SelectTrigger>
+                <SelectContent>
+                  {state.categories.map(c => (
+                    <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label>Short Description
+              <Input 
+                value={state.formData.shortDescription || ''} 
+                onChange={e => handlers.handleFormFieldChange('shortDescription', e.target.value || null)} 
+              />
+            </label>
+            <label>Detailed Description
+              <Textarea 
+                value={state.formData.description || ''} 
+                onChange={e => handlers.handleFormFieldChange('description', e.target.value || null)} 
+              />
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Media Management</legend>
+            <label>Primary Image URL
+              <Input 
+                value={state.formData.primaryImageUrl} 
+                onChange={e => handlers.handleFormFieldChange('primaryImageUrl', e.target.value)} 
+              />
+            </label>
+            <label>Upload Primary Image
+              <Input type="file" accept="image/*" onChange={handlers.handlePrimaryImageUpload} />
+            </label>
+            
+            <section>
+              <h3>Gallery</h3>
+              <label>Upload Gallery Image
+                <Input type="file" accept="image/*" onChange={handlers.handleGalleryUpload} />
+              </label>
+              <div>
+                {state.formData.gallery.map((img, idx) => (
+                  <div key={idx}>
+                    <img src={img.imageUrl} alt={img.altText || 'Gallery'} width={100} height={100} />
+                    <Input 
+                      placeholder="Alt text" 
+                      value={img.altText || ''} 
+                      onChange={e => handlers.updateGalleryAltText(idx, e.target.value)}
+                    />
+                    <Button variant="destructive" onClick={() => handlers.removeGalleryImage(idx)}>Remove</Button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </fieldset>
+
+          <fieldset>
+            <legend>Technical Specifications</legend>
+            <label>Year
+              <Input 
+                type="number" 
+                value={state.formData.year || ''} 
+                onChange={e => handlers.handleFormFieldChange('year', e.target.value ? parseInt(e.target.value) : null)} 
+              />
+            </label>
+            <label>Color
+              <Input 
+                value={state.formData.color || ''} 
+                onChange={e => handlers.handleFormFieldChange('color', e.target.value || null)} 
+              />
+            </label>
+            <label>Engine
+              <Input 
+                value={state.formData.engine || ''} 
+                onChange={e => handlers.handleFormFieldChange('engine', e.target.value || null)} 
+              />
+            </label>
+            <label>Transmission
+              <Select 
+                value={state.formData.transmission} 
+                onValueChange={(val: TransmissionType) => handlers.handleFormFieldChange('transmission', val)}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(TRANSMISSION_LABELS).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label>Fuel Type
+              <Select 
+                value={state.formData.fuelType} 
+                onValueChange={(val: FuelType) => handlers.handleFormFieldChange('fuelType', val)}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(FUEL_LABELS).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label>Seats
+              <Input 
+                type="number" 
+                value={state.formData.seats} 
+                onChange={e => handlers.handleFormFieldChange('seats', parseInt(e.target.value) || 0)} 
+              />
+            </label>
+            <label>Doors
+              <Input 
+                type="number" 
+                value={state.formData.doors} 
+                onChange={e => handlers.handleFormFieldChange('doors', parseInt(e.target.value) || 0)} 
+              />
+            </label>
+            <label>Luggage
+              <Input 
+                type="number" 
+                value={state.formData.luggage} 
+                onChange={e => handlers.handleFormFieldChange('luggage', parseInt(e.target.value) || 0)} 
+              />
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Pricing & Requirements</legend>
+            <label>Daily Rate (€)
+              <Input 
+                type="number" 
+                step="0.01" 
+                value={state.formData.dailyRate} 
+                onChange={e => handlers.handleFormFieldChange('dailyRate', parseFloat(e.target.value) || 0)} 
+              />
+            </label>
+            <label>Weekly Rate (€)
+              <Input 
+                type="number" 
+                step="0.01" 
+                value={state.formData.weeklyRate || ''} 
+                onChange={e => handlers.handleFormFieldChange('weeklyRate', e.target.value ? parseFloat(e.target.value) : null)} 
+              />
+            </label>
+            <label>Monthly Rate (€)
+              <Input 
+                type="number" 
+                step="0.01" 
+                value={state.formData.monthlyRate || ''} 
+                onChange={e => handlers.handleFormFieldChange('monthlyRate', e.target.value ? parseFloat(e.target.value) : null)} 
+              />
+            </label>
+            <label>Security Deposit (€)
+              <Input 
+                type="number" 
+                step="0.01" 
+                value={state.formData.depositAmount} 
+                onChange={e => handlers.handleFormFieldChange('depositAmount', parseFloat(e.target.value) || 0)} 
+              />
+            </label>
+            <label>Minimum Age
+              <Input 
+                type="number" 
+                value={state.formData.minimumAge} 
+                onChange={e => handlers.handleFormFieldChange('minimumAge', parseInt(e.target.value) || 0)} 
+              />
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Terms & Policies</legend>
+            <label>Mileage Policy
+              <Input 
+                value={state.formData.mileagePolicyText || ''} 
+                onChange={e => handlers.handleFormFieldChange('mileagePolicyText', e.target.value || null)} 
+              />
+            </label>
+            <label>Fuel Policy
+              <Input 
+                value={state.formData.fuelPolicyText || ''} 
+                onChange={e => handlers.handleFormFieldChange('fuelPolicyText', e.target.value || null)} 
+              />
+            </label>
+            <label>Insurance Note
+              <Input 
+                value={state.formData.insuranceNote || ''} 
+                onChange={e => handlers.handleFormFieldChange('insuranceNote', e.target.value || null)} 
+              />
+            </label>
+            <label>Driver License Requirement
+              <Input 
+                value={state.formData.driverLicenseRequirement || ''} 
+                onChange={e => handlers.handleFormFieldChange('driverLicenseRequirement', e.target.value || null)} 
+              />
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Features & Amenities</legend>
+            <div>
+              <Input 
+                placeholder="Add feature (e.g. GPS)" 
+                value={state.newAmenity}
+                onChange={e => handlers.setNewAmenity(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handlers.addAmenity())}
+              />
+              <Button type="button" onClick={handlers.addAmenity}>Add Feature</Button>
+            </div>
+            <ul>
+              {state.formData.amenitiesJson?.items?.map(item => (
+                <li key={item}>
+                  {item} <Button variant="ghost" size="sm" onClick={() => handlers.removeAmenity(item)}>Remove</Button>
+                </li>
+              ))}
+            </ul>
+          </fieldset>
+
+          <fieldset>
+            <legend>Status & Visibility</legend>
+            <label>Status
+              <Select 
+                value={state.formData.status} 
+                onValueChange={(val: CarStatus) => handlers.handleFormFieldChange('status', val)}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(STATUS_LABELS).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <label>
+              Featured Vehicle
+              <Switch 
+                checked={state.formData.featured} 
+                onCheckedChange={checked => handlers.handleFormFieldChange('featured', checked)} 
+              />
+            </label>
+            <label>Sort Order
+              <Input 
+                type="number" 
+                value={state.formData.sortOrder} 
+                onChange={e => handlers.handleFormFieldChange('sortOrder', parseInt(e.target.value) || 0)} 
+              />
+            </label>
+          </fieldset>
+        </form>
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      {state.isFormOpen ? renderForm() : renderList()}
+    </div>
+  );
+}

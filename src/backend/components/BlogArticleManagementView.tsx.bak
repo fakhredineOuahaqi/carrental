@@ -1,0 +1,365 @@
+'use client'
+
+import React from 'react';
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Textarea } from "@/components/ui/textarea"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import type { BlogArticleManagementState, BlogArticleManagementHandlers } from '@/backend/hooks/useBlogArticleManagement';
+
+interface Props {
+  state: BlogArticleManagementState
+  handlers: BlogArticleManagementHandlers
+}
+
+export const BlogArticleManagementView = ({ state, handlers }: Props) => {
+  return (
+    <main>
+      {state.isComposerMode ? (
+        <ComposerView state={state} handlers={handlers} />
+      ) : (
+        <RosterView state={state} handlers={handlers} />
+      )}
+    </main>
+  );
+}
+
+const RosterView = ({ state, handlers }: Props) => {
+  return (
+    <article>
+      <header>
+        <div>
+          <span>Article Management</span>
+          <Button onClick={handlers.handleComposeNew}>Compose New Article</Button>
+        </div>
+        {state.stats && (
+          <section>
+            <div>Total Articles: {state.stats.stats_total}</div>
+            <div>Published: {state.stats.stats_published}</div>
+            <div>Drafts: {state.stats.stats_drafts}</div>
+          </section>
+        )}
+      </header>
+
+      <hr />
+
+      <section>
+        <nav>
+          <Input 
+            placeholder="Search Title or Slug..." 
+            value={state.searchDraft} 
+            onChange={(e) => handlers.setSearchDraft(e.target.value)} 
+            onKeyDown={(e) => e.key === 'Enter' && handlers.handleSearchSubmit()}
+          />
+          <Button onClick={handlers.handleSearchSubmit}>Search</Button>
+          <Button variant="ghost" onClick={handlers.clearSearch}>Reset</Button>
+
+          <Select value={state.spCategory || 'ALL'} onValueChange={handlers.handleCategoryFilterChange}>
+            <SelectTrigger>
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Categories</SelectItem>
+              {Object.entries(state.CATEGORY_LABELS).map(([key, label]) => (
+                <SelectItem key={key} value={key}>{label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={state.spStatus || 'ALL'} onValueChange={handlers.handleStatusFilterChange}>
+            <SelectTrigger>
+              <SelectValue placeholder="All Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Status</SelectItem>
+              {Object.entries(state.STATUS_LABELS).map(([key, label]) => (
+                <SelectItem key={key} value={key}>{label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </nav>
+
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Media</TableHead>
+              <TableHead>Article</TableHead>
+              <TableHead>Category</TableHead>
+              <TableHead>Read Time</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead>Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {state.loading ? (
+              <TableRow>
+                <TableCell colSpan={7}>Loading...</TableCell>
+              </TableRow>
+            ) : state.list.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7}>No articles found.</TableCell>
+              </TableRow>
+            ) : (
+              state.list.map(item => (
+                <TableRow key={item.article_id}>
+                  <TableCell>
+                    {item.article_featuredImageUrl ? 'Image Available' : 'No Cover'}
+                  </TableCell>
+                  <TableCell>
+                    <div>
+                      <strong>{item.article_title}</strong>
+                      <br />
+                      <small>{item.article_slug}</small>
+                    </div>
+                  </TableCell>
+                  <TableCell>{state.CATEGORY_LABELS[item.article_category]}</TableCell>
+                  <TableCell>{item.article_estimatedReadTime} min</TableCell>
+                  <TableCell>{state.STATUS_LABELS[item.article_status]}</TableCell>
+                  <TableCell>
+                    {item.article_publishDate 
+                      ? new Date(item.article_publishDate).toLocaleDateString() 
+                      : 'Not scheduled'}
+                  </TableCell>
+                  <TableCell>
+                    <Button variant="ghost" size="sm" onClick={() => handlers.navigateToEdit(item.article_id)}>Edit</Button>
+                    <Button variant="ghost" size="sm" onClick={() => handlers.openPreview(item.article_slug)}>Preview</Button>
+                    <Button variant="ghost" size="sm" onClick={() => handlers.setDeleteTargetId(item.article_id)}>Delete</Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+
+        {state.total > 0 && (
+          <footer>
+            <Button disabled={state.page <= 1} onClick={() => handlers.setPage(state.page - 1)}>Previous</Button>
+            <span> Page {state.page} </span>
+            <Button disabled={state.page * state.pageSize >= state.total} onClick={() => handlers.setPage(state.page + 1)}>Next</Button>
+          </footer>
+        )}
+      </section>
+
+      <Dialog open={state.deleteTargetId !== null} onOpenChange={(open) => !open && handlers.setDeleteTargetId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to permanently delete this article? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => handlers.setDeleteTargetId(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={handlers.triggerDelete}>Confirm Delete</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </article>
+  );
+}
+
+const ComposerView = ({ state, handlers }: Props) => {
+  if (state.composerLoading) return <div>Booting Composer...</div>;
+
+  return (
+    <article>
+      <header>
+        <div>
+          <Button variant="ghost" onClick={handlers.navigateBack}>
+            &larr; Back to Roster
+          </Button>
+          <span>
+            {state.articleId === 'new' ? 'New Draft' : 'Editing Article'}
+          </span>
+        </div>
+        <div>
+          <Button variant="ghost" onClick={() => {}}>Preview</Button>
+          <Button variant="outline" onClick={() => handlers.pushToServer('DRAFT')} disabled={state.saving}>
+            Save as Draft
+          </Button>
+          <Button onClick={() => handlers.pushToServer('PUBLISHED')} disabled={state.saving}>
+            Publish Article
+          </Button>
+        </div>
+      </header>
+
+      <main>
+        <section>
+          <div>
+            <label>Article Title</label>
+            <Input 
+              placeholder="Enter comprehensive article title..."
+              value={state.formFields.article_title}
+              onChange={(e) => handlers.handleFormFieldChange('article_title', e.target.value)}
+            />
+          </div>
+
+          <div>
+             <label>Featured Image URL (Text input per requirements)</label>
+             <Input 
+               placeholder="https://example.com/cover.jpg"
+               value={state.formFields.article_featuredImageUrl}
+               onChange={(e) => handlers.handleFormFieldChange('article_featuredImageUrl', e.target.value)}
+             />
+             {state.formFields.article_featuredImageUrl && (
+               <div>
+                  <p>Live Image Preview Area Triggered</p>
+               </div>
+             )}
+          </div>
+
+          <div>
+             <label>Article Summary/Excerpt</label>
+             <Textarea 
+                placeholder="Write a brief teaser for the blog listings..."
+                value={state.formFields.article_excerpt}
+                onChange={(e) => handlers.handleFormFieldChange('article_excerpt', e.target.value)}
+             />
+          </div>
+
+          <div>
+            <label>Content Building Canvas (Block Based JSON Editor Component)</label>
+            <div>
+              <Button size="sm" variant="outline" onClick={() => handlers.handleAddBlock('heading')}>[+] Heading Block</Button>
+              <Button size="sm" variant="outline" onClick={() => handlers.handleAddBlock('paragraph')}>[+] Paragraph Block</Button>
+              <Button size="sm" variant="outline" onClick={() => handlers.handleAddBlock('list')}>[+] List Block</Button>
+            </div>
+            
+            <div>
+              {state.formFields.article_contentJson_val.map((block, idx) => (
+                <div key={idx}>
+                   <div>
+                     <strong>Block {idx + 1}: {block.type}</strong>
+                     <Button size="sm" variant="ghost" onClick={() => handlers.handleRemoveBlock(idx)}>Remove Block</Button>
+                   </div>
+                   
+                   {block.type === 'heading' && (
+                     <Input 
+                        placeholder="Heading text..." 
+                        value={block.text || ''}
+                        onChange={(e) => handlers.handleUpdateBlock(idx, { text: e.target.value })}
+                     />
+                   )}
+                   {block.type === 'paragraph' && (
+                     <Textarea 
+                        placeholder="Paragraph content..." 
+                        value={block.text || ''}
+                        onChange={(e) => handlers.handleUpdateBlock(idx, { text: e.target.value })}
+                     />
+                   )}
+                   {block.type === 'list' && (
+                     <Textarea 
+                        placeholder="Enter list items, separated by commas for demo purposes..." 
+                        value={block.items?.join(',') || ''}
+                        onChange={(e) => handlers.handleUpdateBlock(idx, { items: e.target.value.split(',').map(i => i.trim()).filter(Boolean) })}
+                     />
+                   )}
+                </div>
+              ))}
+              {state.formFields.article_contentJson_val.length === 0 && (
+                <p>No drafting content blocks assembled yet.</p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <aside>
+          <fieldset>
+            <legend>Publishing & Routing</legend>
+            
+            <div>
+              <label>Current Status Config:</label>
+              <Select 
+                value={state.formFields.article_status}
+                onValueChange={(v) => handlers.handleFormFieldChange('article_status', v as any)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(state.STATUS_LABELS).map(([k, label]) => (
+                    <SelectItem key={k} value={k}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label>Publish Date Schedule</label>
+              <Input 
+                type="datetime-local"
+                value={state.formFields.article_publishDate}
+                onChange={(e) => handlers.handleFormFieldChange('article_publishDate', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label>URL Slug Path</label>
+              <Input 
+                 placeholder="e.g. unique-route-title"
+                 value={state.formFields.article_slug}
+                 onChange={(e) => handlers.handleFormFieldChange('article_slug', e.target.value)}
+                 onBlur={handlers.handleCheckSlug}
+              />
+              <small>{state.slugValidationMsg}</small>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Taxonomy & Discovery Elements</legend>
+
+            <div>
+              <label>Core Category System</label>
+              <Select 
+                value={state.formFields.article_category || ''}
+                onValueChange={(v) => handlers.handleFormFieldChange('article_category', v as any)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Assign Category..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(state.CATEGORY_LABELS).map(([k, label]) => (
+                    <SelectItem key={k} value={k}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label>Tags Discovery Injection</label>
+              <div>
+                {state.formFields.article_tagsJson_val.map((t, idx) => (
+                   <span key={idx}>
+                     {t} <button type="button" onClick={() => handlers.handleRemoveTag(idx)}>(x)</button>
+                   </span>
+                ))}
+              </div>
+              <Input 
+                placeholder="Type tag name and hit Enter..."
+                value={state.tagInput}
+                onChange={(e) => handlers.setTagInput(e.target.value)}
+                onKeyDown={handlers.handleTagKeyDown}
+              />
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Article Engagement Metrics Reference</legend>
+            <div>
+              <label>Estimated Read Time Setup (minutes factor)</label>
+              <Input 
+                type="number"
+                min={1}
+                value={state.formFields.article_estimatedReadTime}
+                onChange={(e) => handlers.handleFormFieldChange('article_estimatedReadTime', Number(e.target.value) || 1)}
+              />
+            </div>
+          </fieldset>
+        </aside>
+      </main>
+    </article>
+  );
+}

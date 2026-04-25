@@ -1,0 +1,260 @@
+'use client'
+
+import React from 'react';
+import type { 
+  CarCategoryManagementState, 
+  CarCategoryManagementHandlers 
+} from '@/backend/hooks/useCarCategoryManagement';
+import { 
+  Button, 
+  Input, 
+  Textarea, 
+  Select, 
+  SelectTrigger, 
+  SelectValue, 
+  SelectContent, 
+  SelectItem,
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell
+} from '@/backend/components/ui';
+import type { CarCategorySortField } from '@/backend/actions/CarCategoryManagement';
+
+interface Props {
+  state: CarCategoryManagementState;
+  handlers: CarCategoryManagementHandlers;
+}
+
+export const CarCategoryManagementView = ({ state, handlers }: Props) => {
+  return (
+    <div>
+      {/* Global Page Header */}
+      <header>
+        <div>
+          <h2>Car Categories</h2>
+          <span>Total categories: {state.total}</span>
+        </div>
+        <Button onClick={handlers.handleAddNewClick}>
+          Add New Category
+        </Button>
+      </header>
+
+      <main>
+        {/* Zone A: Category Roster */}
+        <section>
+          {/* Utility Toolbar */}
+          <div>
+            <Input
+              type="text"
+              placeholder="Search by category name..."
+              value={state.searchKeyword}
+              onChange={handlers.handleSearchChange}
+              onCompositionStart={handlers.handleSearchCompositionStart}
+              onCompositionEnd={handlers.handleSearchCompositionEnd}
+            />
+            <Select 
+              value={state.sortBy} 
+              onValueChange={(val: CarCategorySortField) => {
+                handlers.handleSortChange(val);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Sort By" />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(state.sortLabels) as CarCategorySortField[]).map((key) => (
+                  <SelectItem key={key} value={key}>
+                    {state.sortLabels[key]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Data Grid / Table View */}
+          <div>
+            {state.loading && state.list.length === 0 ? (
+              <p>Loading categories...</p>
+            ) : state.list.length === 0 ? (
+              <p>No car categories found.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Thumbnail</TableHead>
+                    <TableHead>Identity</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead>Assigned Cars</TableHead>
+                    <TableHead>Display Order</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {state.list.map((item) => (
+                    <TableRow key={item.carcategory_id}>
+                      <TableCell>
+                        {item.carcategory_imageUrl ? (
+                          <img 
+                            src={item.carcategory_imageUrl} 
+                            alt={item.carcategory_name} 
+                          />
+                        ) : (
+                          <span>No Image</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <strong>{item.carcategory_name}</strong>
+                        <br />
+                        <small>{item.carcategory_slug}</small>
+                      </TableCell>
+                      <TableCell>
+                        {item.carcategory_description || 'No description'}
+                      </TableCell>
+                      <TableCell>
+                        <span>{item.car_count}</span>
+                      </TableCell>
+                      <TableCell>
+                        <span>{item.carcategory_displayOrder}</span>
+                      </TableCell>
+                      <TableCell>
+                        <Button 
+                          variant="secondary" 
+                          onClick={() => handlers.handleEditClick(item.carcategory_id)}
+                        >
+                          Edit
+                        </Button>
+                        <Button 
+                          variant="destructive"
+                          disabled={state.deletingId === item.carcategory_id}
+                          onClick={() => handlers.handleDelete(item.carcategory_id, item.car_count)}
+                        >
+                          {state.deletingId === item.carcategory_id ? 'Deleting...' : 'Delete'}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </div>
+
+          {/* Pagination Controls */}
+          {state.total > 0 && (
+            <div>
+              <Button 
+                disabled={state.page <= 1 || state.loading} 
+                onClick={handlers.handlePrevPage}
+              >
+                Previous Page
+              </Button>
+              <span>Page {state.page}</span>
+              <Button 
+                disabled={state.page * state.pageSize >= state.total || state.loading} 
+                onClick={handlers.handleNextPage}
+              >
+                Next Page
+              </Button>
+            </div>
+          )}
+        </section>
+
+        {/* Zone B: Category Editor Panel */}
+        {state.carcategoryId && state.formState && (
+          <aside>
+            <header>
+              <h3>
+                {state.carcategoryId === 'new' 
+                  ? 'Create New Category' 
+                  : `Edit Category: ${state.formState.carcategory_name || 'Unnamed'}`}
+              </h3>
+              <Button variant="ghost" onClick={handlers.handleCancelEdit}>
+                Close
+              </Button>
+            </header>
+
+            <div>
+              {/* Validation / Status Node */}
+              {state.currentEditingItem && state.currentEditingItem.car_count > 0 && (
+                <div>
+                  <p>Warning: Cannot delete this category. {state.currentEditingItem.car_count} cars are currently assigned to it.</p>
+                </div>
+              )}
+
+              {/* Visual Management Section */}
+              <div>
+                <label>Image URL</label>
+                <Input
+                  type="text"
+                  placeholder="https://..."
+                  value={state.formState.carcategory_imageUrl || ''}
+                  onChange={(e) => handlers.handleFormChange('carcategory_imageUrl', e.target.value)}
+                />
+                {state.formState.carcategory_imageUrl && (
+                  <div>
+                    <p>Preview:</p>
+                    <img 
+                      src={state.formState.carcategory_imageUrl} 
+                      alt="Category Preview" 
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Primary Details Section */}
+              <div>
+                <label>Category Name</label>
+                <Input
+                  type="text"
+                  placeholder="e.g. Luxury SUV"
+                  value={state.formState.carcategory_name}
+                  onChange={(e) => handlers.handleFormChange('carcategory_name', e.target.value)}
+                />
+
+                <label>Slug (URL Identifier)</label>
+                <Input
+                  type="text"
+                  placeholder="e.g. luxury-suv"
+                  value={state.formState.carcategory_slug}
+                  onChange={(e) => handlers.handleFormChange('carcategory_slug', e.target.value)}
+                />
+              </div>
+
+              {/* Configuration Section */}
+              <div>
+                <label>Display Order</label>
+                <Input
+                  type="number"
+                  placeholder="0"
+                  value={state.formState.carcategory_displayOrder}
+                  onChange={(e) => handlers.handleFormChange('carcategory_displayOrder', parseInt(e.target.value, 10) || 0)}
+                />
+              </div>
+
+              {/* Content Section */}
+              <div>
+                <label>Description</label>
+                <Textarea
+                  placeholder="Enter category description..."
+                  value={state.formState.carcategory_description || ''}
+                  onChange={(e) => handlers.handleFormChange('carcategory_description', e.target.value)}
+                />
+              </div>
+            </div>
+
+            <footer>
+              <Button variant="secondary" onClick={handlers.handleCancelEdit} disabled={state.isSaving}>
+                Cancel
+              </Button>
+              <Button onClick={handlers.handleSave} disabled={state.isSaving}>
+                {state.isSaving ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </footer>
+          </aside>
+        )}
+      </main>
+    </div>
+  );
+};

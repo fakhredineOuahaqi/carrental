@@ -1,0 +1,247 @@
+'use client'
+
+import React from 'react';
+import type { MemberStatus, BookingStatus } from '@/backend/actions/CustomerManagement';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
+  Card, CardContent, CardHeader, CardTitle,
+  Badge, Avatar, AvatarImage, AvatarFallback
+} from '@/backend/components/ui';
+import type { CustomerManagementState, CustomerManagementHandlers } from '@/backend/hooks/useCustomerManagement';
+
+// ===== 枚举映射 =====
+const STATUS_LABELS: Record<MemberStatus, string> = {
+  ACTIVE: 'Active',
+  DISABLED: 'Disabled',
+};
+
+const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
+  PENDING: 'Pending',
+  CONFIRMED: 'Confirmed',
+  ACTIVE: 'Active',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+};
+
+interface Props {
+  state: CustomerManagementState;
+  handlers: CustomerManagementHandlers;
+}
+
+export const CustomerManagementView = ({ state, handlers }: Props) => {
+  return (
+    <div>
+      {/* KPI Overview Cards */}
+      <div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Total Customers</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {state.isListLoading ? <p>Loading...</p> : <div>{state.totalCount}</div>}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Operations Toolbar */}
+      <div>
+        <div>
+          <Input
+            placeholder="Search by account, name, or email..."
+            value={state.searchInputValue}
+            onChange={(e) => handlers.setSearchInputValue(e.target.value)}
+          />
+          <Button onClick={handlers.handleSearch}>Search</Button>
+        </div>
+        <div>
+          <Select value={state.statusFilter} onValueChange={handlers.handleStatusFilterChange}>
+            <SelectTrigger>
+              <SelectValue placeholder="Filter by Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Statuses</SelectItem>
+              <SelectItem value="ACTIVE">{STATUS_LABELS.ACTIVE}</SelectItem>
+              <SelectItem value="DISABLED">{STATUS_LABELS.DISABLED}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Button variant="outline" disabled>Export List</Button>
+        </div>
+      </div>
+
+      {/* Main Data Grid Area */}
+      <div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Customer</TableHead>
+              <TableHead>Contact Details</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Total Bookings</TableHead>
+              <TableHead>Registration Date</TableHead>
+              <TableHead>Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {state.isListLoading ? (
+              <TableRow>
+                <TableCell>Loading...</TableCell>
+              </TableRow>
+            ) : state.listData.length === 0 ? (
+              <TableRow>
+                <TableCell>No customers found.</TableCell>
+              </TableRow>
+            ) : (
+              state.listData.map((item) => (
+                <TableRow key={item.member_id}>
+                  <TableCell>
+                    <div>
+                      <Avatar>
+                        <AvatarImage src={item.member_avatarUrl || undefined} />
+                        <AvatarFallback>{item.member_account.substring(0, 2).toUpperCase()}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <div>{item.member_name || 'No Name'}</div>
+                        <div>{item.member_account}</div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div>{item.member_email}</div>
+                    <div>{item.member_phone || 'N/A'}</div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={item.member_status === 'ACTIVE' ? 'default' : 'secondary'}>
+                      {STATUS_LABELS[item.member_status]}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{item.member_totalBookings}</TableCell>
+                  <TableCell>{new Date(item.member_createdAt).toLocaleDateString()}</TableCell>
+                  <TableCell>
+                    <Button variant="outline" size="sm" onClick={() => handlers.handleViewProfile(item.member_id)}>
+                      View Profile
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={state.isDeleting}
+                      onClick={() => handlers.handleDeleteCustomer(item.member_id)}
+                    >
+                      Delete
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+
+        {/* Pagination Bar */}
+        <div>
+          <Button
+            variant="outline"
+            disabled={state.page <= 1 || state.isListLoading}
+            onClick={() => handlers.setPage(p => p - 1)}
+          >
+            Previous
+          </Button>
+          <span>Page {state.page} of {state.totalPages}</span>
+          <Button
+            variant="outline"
+            disabled={state.page >= state.totalPages || state.isListLoading}
+            onClick={() => handlers.setPage(p => p + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
+
+      {/* Customer Detail Drawer */}
+      <Sheet open={!!state.params.memberId} onOpenChange={(open) => { if (!open) handlers.handleCloseDrawer(); }}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>Customer Profile</SheetTitle>
+            <SheetDescription>Detailed customer information and booking history.</SheetDescription>
+          </SheetHeader>
+
+          {state.isDetailLoading ? (
+            <div>Loading details...</div>
+          ) : !state.detailData ? (
+            <div>Customer not found or failed to load.</div>
+          ) : (
+            <div>
+              {/* Profile Intelligence Card */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Profile Summary</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div>
+                    <Avatar>
+                      <AvatarImage src={state.detailData.member_avatarUrl || undefined} />
+                      <AvatarFallback>{state.detailData.member_account.substring(0, 2).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <Badge variant={state.detailData.member_status === 'ACTIVE' ? 'default' : 'secondary'}>
+                      {STATUS_LABELS[state.detailData.member_status]}
+                    </Badge>
+                  </div>
+                  <div>
+                    <p>Name: {state.detailData.member_name || 'N/A'}</p>
+                    <p>Account ID: {state.detailData.member_account}</p>
+                    <p>Email: {state.detailData.member_email}</p>
+                    <p>Phone: {state.detailData.member_phone || 'N/A'}</p>
+                    <p>Registered: {new Date(state.detailData.member_createdAt).toLocaleDateString()}</p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Booking History Section */}
+              <div>
+                <h3>Booking Records</h3>
+                {state.detailData.bookings.length === 0 ? (
+                  <p>No booking history.</p>
+                ) : (
+                  <div>
+                    {state.detailData.bookings.map((booking) => (
+                      <Card key={booking.booking_id}>
+                        <CardContent>
+                          <p>Code: {booking.booking_code}</p>
+                          <p>Car: {booking.car_modelName}</p>
+                          <p>
+                            Duration: {new Date(booking.booking_pickupDate).toLocaleDateString()} - {new Date(booking.booking_returnDate).toLocaleDateString()}
+                          </p>
+                          <p>Total Price: €{booking.booking_totalPrice.toFixed(2)}</p>
+                          <Badge variant="outline">{BOOKING_STATUS_LABELS[booking.booking_status]}</Badge>
+                          <Button size="sm" onClick={() => handlers.handleViewBooking(booking.booking_id)}>
+                            View Booking Detail
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Danger Zone Section */}
+              <div>
+                <Button
+                  variant="destructive"
+                  disabled={state.hasActiveBookingsInDetail || state.isDeleting}
+                  onClick={() => handlers.handleDeleteCustomer(state.detailData!.member_id)}
+                >
+                  Delete Customer Account
+                </Button>
+                {state.hasActiveBookingsInDetail && (
+                  <p>Cannot delete customer with active bookings.</p>
+                )}
+              </div>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+};

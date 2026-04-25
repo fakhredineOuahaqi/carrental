@@ -1,0 +1,200 @@
+'use client'
+import React from 'react'
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import type { AdminProfileState, AdminProfileHandlers } from '@/backend/hooks/useAdminProfile'
+
+interface Props {
+  state: AdminProfileState;
+  handlers: AdminProfileHandlers;
+}
+
+export const AdminProfileView = ({ state, handlers }: Props) => {
+  const { 
+    profileData, 
+    isLoading, 
+    isSavingProfile, 
+    isSavingPassword, 
+    profileForm, 
+    passwordForm, 
+    memberSinceDate, 
+    passwordStrengthStatus, 
+    statusLabels 
+  } = state;
+
+  if (isLoading) {
+    return (
+      <main>
+        <Card>
+          <CardHeader>
+            <Skeleton />
+            <Skeleton />
+          </CardHeader>
+          <CardContent>
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  if (!profileData) {
+    return (
+      <main>
+        <Card>
+          <CardContent>
+            <p>Failed to load profile data.</p>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  return (
+    <main>
+      <Card>
+        <CardHeader>
+          <CardTitle>Admin Profile</CardTitle>
+          <div>
+            <Badge variant="secondary">ADMIN</Badge>
+            <Badge variant="default">{statusLabels['ACTIVE']}</Badge>
+          </div>
+        </CardHeader>
+        
+        <Separator />
+        
+        <CardContent>
+          <div>
+            <section>
+              <header>
+                <h2>Identity Management</h2>
+              </header>
+              
+              <article>
+                <div>
+                  <Avatar>
+                    <AvatarImage src={profileForm.member_avatarUrl} alt={profileForm.member_name || 'Admin'} />
+                    <AvatarFallback>{profileForm.member_name?.charAt(0) || 'A'}</AvatarFallback>
+                  </Avatar>
+                  
+                  <div>
+                    <Input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={handlers.handleAvatarUpload} 
+                    />
+                    <Button 
+                      variant="destructive" 
+                      onClick={handlers.handleRemoveAvatar}
+                      disabled={!profileForm.member_avatarUrl}
+                    >
+                      Remove Photo
+                    </Button>
+                  </div>
+                </div>
+
+                <div>
+                  <Label>Full Name</Label>
+                  <Input 
+                    value={profileForm.member_name} 
+                    onChange={(e) => handlers.handleProfileFormChange('member_name', e.target.value)}
+                    placeholder="Enter full name"
+                  />
+                </div>
+
+                <div>
+                  <Label>Email Address</Label>
+                  <Input 
+                    type="email" 
+                    value={profileForm.member_email} 
+                    onChange={(e) => handlers.handleProfileFormChange('member_email', e.target.value)}
+                    placeholder="Enter email address"
+                  />
+                </div>
+
+                <div>
+                  <Label>Account Username</Label>
+                  <Input 
+                    value={profileData.member_account} 
+                    disabled 
+                  />
+                </div>
+
+                <div>
+                  <Label>Member Since</Label>
+                  <Input 
+                    value={memberSinceDate} 
+                    disabled 
+                  />
+                </div>
+
+                <Button 
+                  onClick={handlers.handleSaveProfile} 
+                  disabled={isSavingProfile}
+                >
+                  Save Profile Changes
+                </Button>
+              </article>
+            </section>
+
+            <Separator orientation="vertical" />
+
+            <section>
+              <header>
+                <h2>Change Password</h2>
+              </header>
+              
+              <article>
+                <div>
+                  <Label>Current Password</Label>
+                  <Input 
+                    type="password" 
+                    value={passwordForm.current_password_plain} 
+                    onChange={(e) => handlers.handlePasswordFormChange('current_password_plain', e.target.value)}
+                    placeholder="Enter current password"
+                  />
+                </div>
+
+                <div>
+                  <Label>New Password</Label>
+                  <Input 
+                    type="password" 
+                    value={passwordForm.new_password_plain} 
+                    onChange={(e) => handlers.handlePasswordFormChange('new_password_plain', e.target.value)}
+                    placeholder="Enter new password"
+                  />
+                  <p>{passwordStrengthStatus}</p>
+                </div>
+
+                <div>
+                  <Label>Confirm New Password</Label>
+                  <Input 
+                    type="password" 
+                    value={passwordForm.confirm_password_plain} 
+                    onChange={(e) => handlers.handlePasswordFormChange('confirm_password_plain', e.target.value)}
+                    placeholder="Confirm new password"
+                  />
+                </div>
+
+                <Button 
+                  onClick={handlers.handleUpdatePassword} 
+                  disabled={isSavingPassword}
+                >
+                  Update Password
+                </Button>
+              </article>
+            </section>
+          </div>
+        </CardContent>
+      </Card>
+    </main>
+  );
+}

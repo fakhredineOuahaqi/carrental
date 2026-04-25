@@ -1,0 +1,87 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap");
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: "Outfit", sans-serif; /* hero / brand metrics / luxury display */
+  --font-header: "Plus Jakarta Sans", sans-serif; /* section heading / card title */
+  --font-body: "Inter", sans-serif; /* dense data / table / input forms */
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.4); /* subtle depth for dark mode buttons */
+  --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.4); /* popovers / dropdowns */
+  --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.5); /* elevated modules / modals */
+  
+  --radius-sm: 0.25rem; /* compact inputs / tags / small toggles */
+  --radius-md: 0.375rem; /* standard buttons / refined cards */
+  --radius-lg: 0.5rem; /* major containers / booking forms / modals */
+}
+
+@layer base {
+  :root {
+    --background: #090a0c;
+    --foreground: #f4f4f5;
+    --primary: #c2a370;
+    --primary-foreground: #090a0c;
+    --secondary: #1a1d24;
+    --secondary-foreground: #e4e4e7;
+    --accent: #1e2128;
+    --accent-foreground: #f4f4f5;
+    --muted: #1e2128;
+    --muted-foreground: #a1a1aa;
+    --destructive: #b94a48;
+    --destructive-foreground: #ffffff;
+    --card: #121418;
+    --card-foreground: #f4f4f5;
+    --popover: #181a1f;
+    --popover-foreground: #f4f4f5;
+    --border: #272a31;
+    --input: #1a1d24;
+    --ring: #c2a370;
+    
+    --chart-1: #c2a370;
+    --chart-2: #4a5568;
+    --chart-3: #8b6d51;
+    --chart-4: #3e4c59;
+    --chart-5: #e2e8f0;
+  }
+}
+
+/*
+ * Next 根布局先加载 @/index.css，再加载本文件；本文件内的 Tailwind Preflight 含 `* { border: 0 solid }`，
+ * 会作为更晚的 @layer base 覆盖 index.css 里对 border-color 的修复。必须在「本 Tailwind 入口」内、Preflight 之后
+ * 再设一次默认 border-color（前台 theme-style 已在 @layer base 中对 * 做过同类处理）。
+ */
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border, var(--border, #d6dde8));
+  }
+}

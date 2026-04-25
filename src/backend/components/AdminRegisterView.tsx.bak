@@ -1,0 +1,98 @@
+'use client'
+
+import React from 'react';
+import type { AdminRegisterState, AdminRegisterHandlers } from '@/backend/hooks/useAdminRegister';
+
+interface Props {
+  state: AdminRegisterState;
+  handlers: AdminRegisterHandlers;
+}
+
+export const AdminRegisterView = ({ state, handlers }: Props) => {
+  return (
+    <main>
+      <section>
+        <header>
+          <h1>MoroRide</h1>
+          <h2>Initialize Administrator Access</h2>
+          <p>Restricted Executive System</p>
+        </header>
+
+        <form onSubmit={handlers.handleSubmit}>
+          <fieldset>
+            <legend>Account Credentials</legend>
+            
+            <div>
+              <label htmlFor="member_account">Admin Account</label>
+              <input
+                id="member_account"
+                type="text"
+                required
+                disabled={state.isSubmitting}
+                value={state.formData.member_account}
+                onChange={(e) => handlers.handleFormChange('member_account', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="member_email">Admin Email</label>
+              <input
+                id="member_email"
+                type="email"
+                required
+                disabled={state.isSubmitting}
+                value={state.formData.member_email}
+                onChange={(e) => handlers.handleFormChange('member_email', e.target.value)}
+              />
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Security Configuration</legend>
+
+            <div>
+              <label htmlFor="member_password">Password</label>
+              <input
+                id="member_password"
+                type="password"
+                required
+                disabled={state.isSubmitting}
+                value={state.formData.member_password}
+                onChange={(e) => handlers.handleFormChange('member_password', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="confirm_password">Confirm Password</label>
+              <input
+                id="confirm_password"
+                type="password"
+                required
+                disabled={state.isSubmitting}
+                value={state.formData.confirm_password}
+                onChange={(e) => handlers.handleFormChange('confirm_password', e.target.value)}
+              />
+            </div>
+          </fieldset>
+
+          <div>
+            <button type="submit" disabled={state.isSubmitting}>
+              {state.isSubmitting ? 'Authorizing...' : 'Authorize & Create Account'}
+            </button>
+          </div>
+        </form>
+
+        <footer>
+          <p>System Administrator Initialization Completed?</p>
+          <button
+            type="button"
+            disabled={state.isSubmitting}
+            onClick={handlers.handleNavigateToLogin}
+          >
+            Access Login Gateway
+          </button>
+        </footer>
+      </section>
+    </main>
+  );
+};

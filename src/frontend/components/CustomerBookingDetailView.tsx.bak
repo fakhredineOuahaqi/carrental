@@ -1,0 +1,197 @@
+'use client'
+
+import React from 'react'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import type { CustomerBookingDetailState, CustomerBookingDetailHandlers } from '@/frontend/hooks/useCustomerBookingDetail'
+
+interface Props {
+  state: CustomerBookingDetailState
+  handlers: CustomerBookingDetailHandlers
+}
+
+export const CustomerBookingDetailView = ({ state, handlers }: Props) => {
+  const { 
+    loading, 
+    data, 
+    isCancelDialogOpen, 
+    isCancelling, 
+    formattedDates, 
+    canCancel,
+    TRANSMISSION_LABELS,
+    FUEL_TYPE_LABELS 
+  } = state
+
+  const { 
+    handleConfirmCancel, 
+    setIsCancelDialogOpen 
+  } = handlers
+
+  if (loading) {
+    return (
+      <main>
+        <div>Loading booking details...</div>
+      </main>
+    )
+  }
+
+  if (!data || !formattedDates) {
+    return (
+      <main>
+        <div>Booking not found or access denied.</div>
+      </main>
+    )
+  }
+
+  return (
+    <article>
+      {/* 1. Top Level: Global Status & Identification Row */}
+      <header>
+        <div>
+          <span>Booking Reference</span>
+          <strong>{data.booking_code}</strong>
+        </div>
+        <div>
+          <span>{formattedDates.statusLabel}</span>
+        </div>
+      </header>
+
+      <div>
+        {/* 2. Left Column: Vehicle & Trip Layout */}
+        <section>
+          {/* Panel 2A: The Cinematic Vehicle Showcase */}
+          <figure>
+            <img src={data.car_primary_image_url} alt={data.car_model_name} />
+            <figcaption>
+              <div>
+                <span>{data.car_category_name}</span>
+                <h2>{data.car_model_name}</h2>
+              </div>
+              <ul>
+                <li>{TRANSMISSION_LABELS[data.car_transmission]}</li>
+                <li>{FUEL_TYPE_LABELS[data.car_fuel_type]}</li>
+                <li>{data.car_seats} Seats</li>
+              </ul>
+            </figcaption>
+          </figure>
+
+          {/* Panel 2B: The Itinerary Matrix */}
+          <div>
+            <h3>Rental Itinerary</h3>
+            <div>
+              <span>{data.booking_total_days} Days / {formattedDates.rateTypeLabel} Rate</span>
+              {data.booking_one_way && <span> • One-Way Trip</span>}
+            </div>
+            
+            <div>
+              {/* Departure Block */}
+              <div>
+                <span>Pick-up</span>
+                <p>{data.pickup_location_name}</p>
+                <time>{formattedDates.pickupDate}</time>
+              </div>
+              
+              {/* Return Block */}
+              <div>
+                <span>Drop-off</span>
+                <p>{data.dropoff_location_name}</p>
+                <time>{formattedDates.dropoffDate}</time>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Right Column: Financials & Commands */}
+        <aside>
+          {/* Panel 3A: The Financial Readout */}
+          <section>
+            <h3>Payment Summary</h3>
+            <dl>
+              <div>
+                <dt>{formattedDates.rateTypeLabel} Rate × {data.booking_total_days} Days</dt>
+                <dd>€{data.booking_rate_amount.toFixed(2)}</dd>
+              </div>
+              <div>
+                <dt>Mandatory Deposit</dt>
+                <dd>€{data.booking_deposit_amount.toFixed(2)}</dd>
+              </div>
+            </dl>
+            <hr />
+            <div>
+              <strong>Total Rental Cost</strong>
+              <span>€{data.booking_total_price.toFixed(2)}</span>
+            </div>
+
+            {/* Driver Snapshot Block */}
+            <div>
+              <h4>Driver Information</h4>
+              <ul>
+                <li>{data.customer_name_snapshot}</li>
+                <li>{data.customer_email_snapshot}</li>
+                {data.customer_phone_snapshot && <li>{data.customer_phone_snapshot}</li>}
+              </ul>
+            </div>
+          </section>
+
+          {/* Panel 3B: Action Command Center */}
+          <section>
+            {canCancel ? (
+              <>
+                <Button 
+                  disabled={loading || isCancelling} 
+                  onClick={() => setIsCancelDialogOpen(true)}
+                  variant="outline"
+                  size="lg"
+                >
+                  Cancel Booking
+                </Button>
+                
+                <Dialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Confirm Cancellation</DialogTitle>
+                      <DialogDescription>
+                        Are you sure you want to cancel this booking? This action cannot be undone.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <Button 
+                        variant="ghost" 
+                        onClick={() => setIsCancelDialogOpen(false)}
+                        disabled={isCancelling}
+                      >
+                        Keep Booking
+                      </Button>
+                      <Button 
+                        variant="destructive" 
+                        onClick={handleConfirmCancel}
+                        disabled={isCancelling}
+                      >
+                        Confirm Cancellation
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </>
+            ) : (
+              <div>
+                <span>
+                  {data.booking_status === 'CANCELLED' 
+                    ? 'This booking has been cancelled' 
+                    : 'Booking is currently active and locked from modification'}
+                </span>
+              </div>
+            )}
+          </section>
+        </aside>
+      </div>
+    </article>
+  )
+}

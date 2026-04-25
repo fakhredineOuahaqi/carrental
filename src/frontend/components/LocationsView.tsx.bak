@@ -1,0 +1,148 @@
+'use client'
+
+import React from 'react';
+import type { LocationItem } from '@/frontend/actions/Locations';
+import { Button } from "@/components/ui/button";
+import type { LocationsState, LocationsHandlers } from '@/frontend/hooks/useLocations';
+
+interface Props {
+  state: LocationsState;
+  handlers: LocationsHandlers;
+}
+
+export const LocationsView = ({ state, handlers }: Props) => {
+  const { loading, locationsData } = state;
+  const { handleLocationSelect, handleBrowseFleetClick } = handlers;
+
+  // ===== Render Logic =====
+  if (loading) {
+    return (
+      <div>
+        <p>Loading premier locations...</p>
+      </div>
+    );
+  }
+
+  if (!locationsData) {
+    return (
+      <div>
+        <p>Failed to load locations. Please refresh the page to try again.</p>
+      </div>
+    );
+  }
+
+  return (
+    <main>
+      {/* 1. Hero Section */}
+      <header>
+        <nav>
+          <span>Home</span>
+          <span>/</span>
+          <span>Locations</span>
+        </nav>
+        <h1>Command the Moroccan Horizon.</h1>
+        <p>
+          Select your starting point. From the midnight glow of Marrakech to the coastal breezes of Casablanca, our premium fleet awaits at Morocco’s most exclusive hubs and dedicated airport terminals.
+        </p>
+      </header>
+
+      {/* 2. Primary City Hubs Section */}
+      <section>
+        <header>
+          <h2>Exclusive City Hubs</h2>
+          <p>Begin your journey in Morocco’s premier destinations.</p>
+        </header>
+        {locationsData.cities.length === 0 ? (
+          <div>
+            <p>No city hubs are currently available.</p>
+          </div>
+        ) : (
+          <ul>
+            {locationsData.cities.map((city: LocationItem) => (
+              <li key={city.location_id}>
+                <button onClick={() => handleLocationSelect(city.location_id)}>
+                  {city.location_image_url ? (
+                    <img src={city.location_image_url} alt={`${city.location_city_name} City`} />
+                  ) : (
+                    <span>{city.location_city_name}</span>
+                  )}
+                  <h3>{city.location_city_name}</h3>
+                  <span>Airport & City Center</span>
+                  <p>{city.location_short_note}</p>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* 3. Dedicated Airport Terminals Section */}
+      <section>
+        <header>
+          <h2>Seamless Airport Arrivals</h2>
+          <p>Step straight from the tarmac into the driver's seat.</p>
+        </header>
+        {locationsData.airports.length === 0 ? (
+          <div>
+            <p>No dedicated airport terminals are currently available.</p>
+          </div>
+        ) : (
+          <ul>
+            {locationsData.airports.map((airport: LocationItem) => (
+              <li key={airport.location_id}>
+                <button onClick={() => handleLocationSelect(airport.location_id)}>
+                  <span>Airplane Icon</span>
+                  <h3>{airport.location_airport_name || airport.location_name}</h3>
+                  <span>{airport.location_airport_code}</span>
+                  <p>{airport.location_short_note}</p>
+                </button>
+              </li>
+            ))}
+            {/* VIP Delivery Alignment Filler Card (Static Action to Full Fleet) */}
+            <li>
+              <button onClick={handleBrowseFleetClick}>
+                <span>Crown Icon</span>
+                <h3>Bespoke Delivery</h3>
+                <span>VIP</span>
+                <p>Any Moroccan Hotel or Private Villa</p>
+              </button>
+            </li>
+          </ul>
+        )}
+      </section>
+
+      {/* 4. Premium Logistics & Convenience Section */}
+      <section>
+        <article>
+          <h2>Cross-Country Freedom</h2>
+          <p>
+            Seamless one-way rentals allow you to pick up a luxury vehicle in one city, such as Tangier, and seamlessly return it in another, like Marrakech, without needing to retrace your steps.
+          </p>
+          <ul>
+            <li>Flexible Drop-off Locations</li>
+            <li>Transparent Relocation Fees</li>
+          </ul>
+        </article>
+        <article>
+          <h2>Uncompromised Standards</h2>
+          <p>
+            Designed for the expectations of international business executives and discerning tourists. Experience flawless vehicle preparation, instantaneous availability, and elite English-speaking support.
+          </p>
+          <ul>
+            <li>Corporate & Embassy Protocols</li>
+            <li>24/7 Roadside Concierge</li>
+          </ul>
+        </article>
+      </section>
+
+      {/* 5. Final CTA Banner */}
+      <section>
+        <h2>Your Vehicle is Ready.</h2>
+        <p>Select your location and secure your premium vehicle for your Moroccan itinerary.</p>
+        <Button onClick={handleBrowseFleetClick}>
+          Browse Full Fleet
+        </Button>
+      </section>
+    </main>
+  );
+};

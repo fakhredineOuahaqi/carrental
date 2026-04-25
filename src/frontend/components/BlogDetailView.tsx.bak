@@ -1,0 +1,224 @@
+'use client'
+
+import React, { useCallback } from 'react'
+import type { 
+  ArticleCategory,
+  ArticleContentBlock
+} from '@/frontend/actions/BlogDetail'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Separator } from '@/components/ui/separator'
+import { Badge } from '@/components/ui/badge'
+import type { BlogDetailState, BlogDetailHandlers } from '@/frontend/hooks/useBlogDetail'
+
+interface Props {
+  state: BlogDetailState
+  handlers: BlogDetailHandlers
+}
+
+// ===== Enums Mapping =====
+const CATEGORY_LABELS: Record<ArticleCategory, string> = {
+  DRIVING_GUIDE: 'Driving Guide',
+  AIRPORT_RENTAL: 'Airport Rental',
+  ROAD_TRIP: 'Road Trip',
+  TRAVEL_TIPS: 'Travel Tips',
+  BUSINESS_TRAVEL: 'Business Travel',
+}
+
+// ===== Utility =====
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+
+const formatDateSafely = (isoString: string | null): string => {
+  if (!isoString) return ''
+  const datePart = isoString.split('T')[0]
+  if (!datePart) return ''
+  const [year, month, day] = datePart.split('-')
+  if (!year || !month || !day) return ''
+  const monthIdx = parseInt(month, 10) - 1
+  const monthStr = MONTHS[monthIdx] || month
+  const dayNum = parseInt(day, 10)
+  return `${monthStr} ${dayNum}, ${year}`
+}
+
+export const BlogDetailView = ({ state, handlers }: Props) => {
+  const { isLoading, article, relatedArticles, formattedPublishDate } = state
+  const { handleBookVehicle, handleShareArticle, handleRelatedArticleClick } = handlers
+
+  const renderContentBlock = useCallback((block: ArticleContentBlock, index: number) => {
+    if (block.type === 'heading') {
+      const validLevel = Math.min(Math.max(block.level || 2, 1), 6)
+      const HeadingTag = `h${validLevel}` as React.ElementType
+      return <HeadingTag key={index}>{block.text}</HeadingTag>
+    }
+    if (block.type === 'paragraph') {
+      return <p key={index}>{block.text}</p>
+    }
+    if (block.type === 'list') {
+      const ListTag = block.style === 'ordered' ? 'ol' : 'ul'
+      return (
+        <ListTag key={index}>
+          {block.items?.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ListTag>
+      )
+    }
+    return <p key={index}>{block.text}</p>
+  }, [])
+
+  if (isLoading) {
+    return (
+      <main>
+        <section>
+          <Skeleton />
+          <Skeleton />
+          <Skeleton />
+        </section>
+        <section>
+          <Skeleton />
+          <Skeleton />
+          <Skeleton />
+        </section>
+      </main>
+    )
+  }
+
+  if (!article) {
+    return (
+      <main>
+        <section>
+          <h2>Article Not Found</h2>
+          <p>The article you are looking for does not exist or has been removed.</p>
+          <Button onClick={handleBookVehicle} variant="default">
+            Explore Vehicles
+          </Button>
+        </section>
+      </main>
+    )
+  }
+
+  return (
+    <main>
+      {/* Section 1: Cinematic Article Hero */}
+      <section>
+        <div>
+          <img 
+            src={article.featuredImageUrl} 
+            alt={article.title} 
+          />
+        </div>
+        <header>
+          <Badge variant="outline">
+            {CATEGORY_LABELS[article.category] || article.category}
+          </Badge>
+          <h1>{article.title}</h1>
+          <div>
+            <span>{formattedPublishDate}</span>
+            <Separator orientation="vertical" />
+            <span>{article.estimatedReadTime} MIN READ</span>
+          </div>
+        </header>
+      </section>
+
+      {/* Section 2: Editorial Content Architecture */}
+      <section>
+        <div>
+          {/* Left Column: Content */}
+          <article>
+            <section>
+              <p>{article.excerpt}</p>
+              <Separator orientation="horizontal" />
+            </section>
+            
+            <section>
+              {article.contentJson?.blocks?.map((block, index) => 
+                renderContentBlock(block, index)
+              )}
+            </section>
+
+            {article.tagsJson?.items && article.tagsJson.items.length > 0 && (
+              <footer>
+                {article.tagsJson.items.map((tag, idx) => (
+                  <Badge key={idx} variant="secondary">{tag}</Badge>
+                ))}
+              </footer>
+            )}
+          </article>
+
+          {/* Right Column: Sticky Sidebar */}
+          <aside>
+            <Card>
+              <CardHeader>
+                <h3>Planning this route? Secure your premium ride.</h3>
+              </CardHeader>
+              <CardContent>
+                <Button onClick={handleBookVehicle} variant="default" size="lg">
+                  View Fleet
+                </Button>
+              </CardContent>
+            </Card>
+
+            <div>
+              <Button onClick={handleShareArticle} variant="outline" size="sm">
+                Share Article
+              </Button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      {/* Section 3: The Grand Booking CTA Banner */}
+      <section>
+        <Card>
+          <CardContent>
+            <h2>Drive Morocco in Absolute Luxury.</h2>
+            <p>Turn this itinerary into reality with our premium fleet.</p>
+          </CardContent>
+          <CardFooter>
+            <Button onClick={handleBookVehicle} variant="default" size="lg">
+              Book Your Vehicle
+            </Button>
+          </CardFooter>
+        </Card>
+      </section>
+
+      {/* Section 4: Related Editorial Insights */}
+      {relatedArticles.length > 0 && (
+        <section>
+          <header>
+            <h2>Continue Exploring</h2>
+            <Separator orientation="horizontal" />
+          </header>
+          
+          <div>
+            {relatedArticles.map((item) => (
+              <Card 
+                key={item.id} 
+                onClick={() => handleRelatedArticleClick(item.slug)}
+              >
+                <CardHeader>
+                  <img 
+                    src={item.featuredImageUrl} 
+                    alt={item.title} 
+                  />
+                </CardHeader>
+                <CardContent>
+                  <Badge variant="outline">
+                    {CATEGORY_LABELS[item.category] || item.category}
+                  </Badge>
+                  <h3>{item.title}</h3>
+                </CardContent>
+                <CardFooter>
+                  <span>{formatDateSafely(item.publishDate)}</span>
+                  <Separator orientation="vertical" />
+                  <span>{item.estimatedReadTime} MIN</span>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+    </main>
+  )
+}

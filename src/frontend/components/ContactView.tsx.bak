@@ -1,0 +1,145 @@
+'use client'
+
+import React from 'react';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import type { ContactState, ContactHandlers } from '@/frontend/hooks/useContact';
+
+interface Props {
+  state: ContactState;
+  handlers: ContactHandlers;
+}
+
+export const ContactView = ({ state, handlers }: Props) => {
+  return (
+    <main>
+      <header>
+        <nav>
+          <span>Home</span>
+          <span>/</span>
+          <span>Contact Us</span>
+        </nav>
+        <h1>Command Your Journey.</h1>
+        <p>Reach out to our dedicated concierge team to orchestrate your premium Moroccan rental experience.</p>
+      </header>
+
+      <section>
+        <article>
+          <div>
+            <h3>Headquarters</h3>
+            <p>Casablanca / Marrakech, Morocco</p>
+          </div>
+          <div>
+            <h3>24/7 Concierge</h3>
+            <p>+212 500 000 000</p>
+          </div>
+          <div>
+            <h3>Email</h3>
+            <p>concierge@mororide.com</p>
+          </div>
+          <div>
+            <h3>Availability</h3>
+            <p>Monday - Sunday: 24/7 Premium Support</p>
+          </div>
+        </article>
+
+        <form onSubmit={handlers.handleSubmit}>
+          <fieldset disabled={state.isSubmitting || state.isSuccess}>
+            <legend>Send a Secure Inquiry</legend>
+
+            <div>
+              <label htmlFor="name">Full Name</label>
+              <Input
+                id="name"
+                placeholder="Enter your full name"
+                value={state.formData.name}
+                onChange={(e) => handlers.handleFormFieldChange('name', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="email">Email Address</label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="Enter your email address"
+                value={state.formData.email}
+                onChange={(e) => handlers.handleFormFieldChange('email', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="phone">Phone Number (Optional)</label>
+              <Input
+                id="phone"
+                type="tel"
+                placeholder="Enter your phone number"
+                value={state.formData.phone || ''}
+                onChange={(e) => handlers.handleFormFieldChange('phone', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="subject">Subject</label>
+              <Input
+                id="subject"
+                placeholder="Enter inquiry subject"
+                value={state.formData.subject}
+                onChange={(e) => handlers.handleFormFieldChange('subject', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="message">Message</label>
+              <Textarea
+                id="message"
+                placeholder="Detail your request..."
+                value={state.formData.message}
+                onChange={(e) => handlers.handleFormFieldChange('message', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <Button 
+                type="submit" 
+                disabled={state.isSubmitting || state.isSuccess}
+              >
+                Submit Inquiry
+              </Button>
+            </div>
+
+            {state.error && (
+              <div>
+                <strong>Error:</strong> {state.error}
+              </div>
+            )}
+
+            {state.isSuccess && (
+              <div>
+                <strong>Success: Inquiry Sent.</strong> Our concierge team will review your request and contact you shortly.
+              </div>
+            )}
+          </fieldset>
+        </form>
+      </section>
+
+      <section>
+        <header>
+          <h2>Global Presence</h2>
+        </header>
+        <article>
+          <div>
+            <h3>Morocco Operations Hub</h3>
+            <ul>
+              <li>Casablanca</li>
+              <li>Marrakech</li>
+              <li>Tangier</li>
+              <li>Rabat</li>
+            </ul>
+          </div>
+        </article>
+      </section>
+    </main>
+  );
+};

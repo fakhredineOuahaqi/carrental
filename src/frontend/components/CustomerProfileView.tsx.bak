@@ -1,0 +1,182 @@
+'use client'
+import React from 'react'
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Label } from "@/components/ui/label";
+import type { CustomerProfileState, CustomerProfileHandlers } from '@/frontend/hooks/useCustomerProfile'
+
+interface Props {
+  state: CustomerProfileState
+  handlers: CustomerProfileHandlers
+}
+
+export const CustomerProfileView = ({ state, handlers }: Props) => {
+  if (state.isPageLoading) {
+    return (
+      <main>
+        <section>
+          <p>Loading your profile dossier...</p>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main>
+      {/* 2. Hero Section */}
+      <header>
+        <h1>EXECUTIVE PROFILE</h1>
+        <p>Manage your personal dossier, contact coordinates, and security credentials.</p>
+      </header>
+
+      {/* 3. Operation Feedback Module */}
+      {state.feedback && (
+        <section>
+          <Alert variant={state.feedback.isError ? "destructive" : "default"}>
+            <AlertTitle>{state.feedback.title}</AlertTitle>
+            <AlertDescription>{state.feedback.desc}</AlertDescription>
+          </Alert>
+        </section>
+      )}
+
+      {/* 4. Main Profile Management Interface */}
+      <section>
+        <div>
+          {/* Column A: Personal Information Module */}
+          <article>
+            <header>
+              <h2>Personal Coordinates</h2>
+            </header>
+            
+            <fieldset disabled={state.isSavingProfile}>
+              <div>
+                <Label htmlFor="member_name">Full Name</Label>
+                <Input 
+                  id="member_name"
+                  type="text" 
+                  value={state.profileForm.member_name} 
+                  onChange={(e) => handlers.handleProfileChange('member_name', e.target.value)} 
+                  placeholder="Enter your full name"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="member_email">Primary Email Address</Label>
+                <Input 
+                  id="member_email"
+                  type="email" 
+                  value={state.profileForm.member_email} 
+                  onChange={(e) => handlers.handleProfileChange('member_email', e.target.value)} 
+                  placeholder="name@example.com"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="member_phone">Phone Number</Label>
+                <Input 
+                  id="member_phone"
+                  type="tel" 
+                  value={state.profileForm.member_phone} 
+                  onChange={(e) => handlers.handleProfileChange('member_phone', e.target.value)} 
+                  placeholder="+212 600 000 000"
+                />
+              </div>
+
+              <Button 
+                onClick={handlers.submitProfile} 
+                disabled={state.isSavingProfile}
+                variant="default"
+              >
+                {state.isSavingProfile ? 'Saving...' : 'Save Personal Details'}
+              </Button>
+            </fieldset>
+          </article>
+
+          {/* Vertical Divider implicitly handled by structural CSS downstream */}
+          <hr />
+
+          {/* Column B: Security & Authentication Module */}
+          <article>
+            <header>
+              <h2>Security Credentials</h2>
+            </header>
+
+            <fieldset disabled={state.isSavingPassword}>
+              <div>
+                <Label htmlFor="current_password">Current Password</Label>
+                <div>
+                  <Input 
+                    id="current_password"
+                    type={state.showCurrentPassword ? "text" : "password"} 
+                    value={state.passwordForm.current_password} 
+                    onChange={(e) => handlers.handlePasswordChange('current_password', e.target.value)} 
+                    placeholder="Enter current password"
+                  />
+                  <Button 
+                    type="button" 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => handlers.setShowCurrentPassword(!state.showCurrentPassword)}
+                  >
+                    {state.showCurrentPassword ? 'Hide' : 'Reveal'}
+                  </Button>
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="new_password">New Password</Label>
+                <div>
+                  <Input 
+                    id="new_password"
+                    type={state.showNewPassword ? "text" : "password"} 
+                    value={state.passwordForm.new_password} 
+                    onChange={(e) => handlers.handlePasswordChange('new_password', e.target.value)} 
+                    placeholder="Enter new password"
+                  />
+                  <Button 
+                    type="button" 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => handlers.setShowNewPassword(!state.showNewPassword)}
+                  >
+                    {state.showNewPassword ? 'Hide' : 'Reveal'}
+                  </Button>
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="confirm_password">Confirm New Password</Label>
+                <div>
+                  <Input 
+                    id="confirm_password"
+                    type={state.showConfirmPassword ? "text" : "password"} 
+                    value={state.passwordForm.confirm_password} 
+                    onChange={(e) => handlers.handlePasswordChange('confirm_password', e.target.value)} 
+                    placeholder="Confirm new password"
+                  />
+                  <Button 
+                    type="button" 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => handlers.setShowConfirmPassword(!state.showConfirmPassword)}
+                  >
+                    {state.showConfirmPassword ? 'Hide' : 'Reveal'}
+                  </Button>
+                </div>
+              </div>
+
+              <Button 
+                onClick={handlers.submitPassword} 
+                disabled={state.isSavingPassword}
+                variant="outline"
+              >
+                {state.isSavingPassword ? 'Updating...' : 'Update Password'}
+              </Button>
+            </fieldset>
+          </article>
+        </div>
+      </section>
+    </main>
+  );
+}

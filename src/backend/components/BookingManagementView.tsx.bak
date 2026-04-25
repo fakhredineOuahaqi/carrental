@@ -1,0 +1,197 @@
+'use client'
+
+import React from 'react';
+import type { BookingManagementState, BookingManagementHandlers } from '@/backend/hooks/useBookingManagement';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import type { BookingStatus } from '@/backend/actions/BookingManagement';
+
+interface Props {
+  state: BookingManagementState;
+  handlers: BookingManagementHandlers;
+}
+
+export const BookingManagementView = ({ state, handlers }: Props) => {
+  return (
+    <section>
+      {/* 1. Header Section */}
+      <header>
+        <div>
+          <h1>Booking Management</h1>
+          <p>Overall records count: {state.total} bookings</p>
+        </div>
+        <div>
+          <Button 
+            onClick={handlers.handleExport} 
+            disabled={state.isExporting || state.total === 0} 
+            variant="outline"
+          >
+            {state.isExporting ? "Exporting..." : "Export CSV / Report"}
+          </Button>
+        </div>
+      </header>
+
+      {/* 2. Control & Command Panel */}
+      <nav>
+        <div>
+          <Input 
+            placeholder="Search by booking code or customer account..."
+            value={state.localKeyword}
+            onChange={handlers.handleKeywordChange}
+            onKeyDown={handlers.handleKeyDown}
+            onCompositionStart={handlers.onCompositionStart}
+            onCompositionEnd={handlers.onCompositionEnd}
+          />
+          <Button onClick={handlers.executeSearch} variant="secondary">
+            Search
+          </Button>
+        </div>
+        <div>
+          <Tabs value={state.paramStatus} onValueChange={handlers.handleStatusChange}>
+            <TabsList>
+              {state.STATUS_OPTIONS.map((status) => (
+                <TabsTrigger key={status} value={status}>
+                  {status === 'ALL' ? 'ALL' : state.STATUS_LABELS[status as BookingStatus]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
+      </nav>
+
+      {/* 3. Primary Data Table Section */}
+      <main>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Booking ID</TableHead>
+              <TableHead>Customer Info</TableHead>
+              <TableHead>Vehicle</TableHead>
+              <TableHead>Itinerary</TableHead>
+              <TableHead>Total Price</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          
+          <TableBody>
+            {state.isLoading ? (
+              <TableRow>
+                <TableCell colSpan={7}>
+                  <span>Loading...</span>
+                </TableCell>
+              </TableRow>
+            ) : state.list.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7}>
+                  <div>
+                    <span>📄</span>
+                    <p>No booking records found.</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              state.list.map((item) => (
+                <TableRow key={item.booking_id}>
+                  <TableCell>
+                    {item.booking_code}
+                  </TableCell>
+                  
+                  <TableCell>
+                    <div>
+                      <strong>{item.customer_name}</strong>
+                      <br/>
+                      <span>{item.customer_account} ({item.customer_email})</span>
+                    </div>
+                  </TableCell>
+                  
+                  <TableCell>
+                    <div>
+                      {item.car_image_url ? (
+                        <img src={item.car_image_url} alt={item.car_model_name} width={60} height={40} />
+                      ) : (
+                        <span>No Image</span>
+                      )}
+                      <span>{item.car_model_name}</span>
+                    </div>
+                  </TableCell>
+                  
+                  <TableCell>
+                    <div>
+                      <div>
+                        <span>{new Date(item.pickup_date).toLocaleDateString()}</span> - <span>{item.pickup_location_name}</span>
+                      </div>
+                      <div>↓</div>
+                      <div>
+                        <span>{new Date(item.return_date).toLocaleDateString()}</span> - <span>{item.dropoff_location_name}</span>
+                      </div>
+                    </div>
+                  </TableCell>
+                  
+                  <TableCell>
+                    {item.total_price.toFixed(2)} € / EUR
+                  </TableCell>
+                  
+                  <TableCell>
+                    <Badge variant="outline">
+                      {state.STATUS_LABELS[item.booking_status]}
+                    </Badge>
+                  </TableCell>
+                  
+                  <TableCell>
+                    <Button onClick={() => handlers.handleViewDetails(item.booking_id)} size="sm">
+                      View Details
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </main>
+
+      {/* 4. Pagination Footer */}
+      <footer>
+        <div>
+          <span>Showing {state.currentRangeStart} to {state.currentRangeEnd} of {state.total} entries</span>
+          <Select 
+            value={state.pageSize.toString()} 
+            onValueChange={handlers.handlePageSizeChange} 
+            disabled={state.isLoading}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Items per page" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="20">20</SelectItem>
+              <SelectItem value="50">50</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <Button 
+            onClick={() => handlers.handlePageChange(state.page - 1)} 
+            disabled={state.page <= 1 || state.isLoading}
+            variant="outline"
+          >
+            Previous
+          </Button>
+          <span>Page {state.page} of {state.totalPages}</span>
+          <Button 
+            onClick={() => handlers.handlePageChange(state.page + 1)} 
+            disabled={state.page >= state.totalPages || state.isLoading}
+            variant="outline"
+          >
+            Next
+          </Button>
+        </div>
+      </footer>
+    </section>
+  );
+};

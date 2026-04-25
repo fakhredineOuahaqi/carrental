@@ -1,0 +1,172 @@
+'use client'
+
+import React from 'react'
+import type { CustomerBookingFilterStatus, CustomerBookingStatus } from '@/frontend/actions/CustomerBookings'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import type { CustomerBookingsState, CustomerBookingsHandlers } from '@/frontend/hooks/useCustomerBookings'
+
+// ===== UI Constants =====
+const FILTER_STATUS_LABELS: Record<CustomerBookingFilterStatus, string> = {
+  ALL: 'ALL',
+  PENDING: 'PENDING',
+  CONFIRMED: 'CONFIRMED',
+  ACTIVE: 'ACTIVE',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+}
+
+const STATUS_BADGE_VARIANTS: Record<CustomerBookingStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+  PENDING: 'secondary',
+  CONFIRMED: 'default',
+  ACTIVE: 'default',
+  COMPLETED: 'outline',
+  CANCELLED: 'destructive',
+}
+
+interface Props {
+  state: CustomerBookingsState
+  handlers: CustomerBookingsHandlers
+}
+
+export const CustomerBookingsView = ({ state, handlers }: Props) => {
+  const {
+    activeStatus,
+    list,
+    page,
+    loading,
+    totalPages,
+    allFilterKeys
+  } = state
+
+  const {
+    handleTabChange,
+    handleViewDetails,
+    handlePrevPage,
+    handleNextPage,
+    formatDateForDisplay
+  } = handlers
+
+  return (
+    <main>
+      {/* 1. Page Header [Hero Section] */}
+      <section>
+        <header>
+          <h1>MY RESERVATIONS</h1>
+          <p>Manage your premium fleet bookings, view itineraries, and track rental lifecycles.</p>
+        </header>
+      </section>
+
+      {/* 2. Control Deck (Status Filters) */}
+      <section>
+        <Tabs value={activeStatus} onValueChange={handleTabChange}>
+          <TabsList>
+            {allFilterKeys.map((key) => (
+              <TabsTrigger key={key} value={key}>
+                {FILTER_STATUS_LABELS[key]}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </section>
+
+      {/* 3. The Fleet Bookings Grid (Main Data List) */}
+      <section>
+        {loading ? (
+          <div>
+            <p>Loading reservations...</p>
+          </div>
+        ) : list.length === 0 ? (
+          <div>
+            <h3>NO RESERVATIONS FOUND</h3>
+            <p>Your selected fleet lifecycle criteria yielded no results.</p>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>VEHICLE</TableHead>
+                <TableHead>REFERENCE</TableHead>
+                <TableHead>ITINERARY</TableHead>
+                <TableHead>STATUS</TableHead>
+                <TableHead>TOTAL</TableHead>
+                <TableHead>ACTION</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {list.map((item) => (
+                <TableRow key={item.booking_id}>
+                  <TableCell>
+                    <div>
+                      {/* Using standard img for cinematic car image requirement */}
+                      <img 
+                        src={item.car_primary_image_url} 
+                        alt={item.car_model_name} 
+                      />
+                      <span>{item.car_model_name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span>{item.booking_code}</span>
+                  </TableCell>
+                  <TableCell>
+                    <div>
+                      <div>
+                        <span>{item.pickup_location_name}</span>
+                        <span> | </span>
+                        <span>{formatDateForDisplay(item.booking_pickup_date)}</span>
+                      </div>
+                      <div>
+                        <span>{item.dropoff_location_name}</span>
+                        <span> | </span>
+                        <span>{formatDateForDisplay(item.booking_return_date)}</span>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={STATUS_BADGE_VARIANTS[item.booking_status]}>
+                      {FILTER_STATUS_LABELS[item.booking_status as CustomerBookingFilterStatus]}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <span>€ {item.booking_total_price}</span>
+                  </TableCell>
+                  <TableCell>
+                    <Button onClick={() => handleViewDetails(item.booking_id)}>
+                      VIEW DETAILS
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </section>
+
+      {/* 4. Pagination System */}
+      <section>
+        <Button
+          variant="outline"
+          disabled={page <= 1 || loading}
+          onClick={handlePrevPage}
+        >
+          PREV
+        </Button>
+        
+        <div>
+          <span>{page}</span> / <span>{totalPages}</span>
+        </div>
+
+        <Button
+          variant="outline"
+          disabled={page >= totalPages || loading}
+          onClick={handleNextPage}
+        >
+          NEXT
+        </Button>
+      </section>
+    </main>
+  )
+}

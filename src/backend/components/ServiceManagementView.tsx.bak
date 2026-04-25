@@ -1,0 +1,291 @@
+'use client'
+
+import React from 'react';
+import type { ServiceStatus } from '@/backend/actions/ServiceManagement';
+import {
+  ServiceManagementState,
+  ServiceManagementHandlers,
+  STATUS_LABELS
+} from '@/backend/hooks/useServiceManagement';
+
+// UI Components
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+interface Props {
+  state: ServiceManagementState;
+  handlers: ServiceManagementHandlers;
+}
+
+export const ServiceManagementView = ({ state, handlers }: Props) => {
+  return (
+    <main>
+      <header>
+        <Button onClick={handlers.navigateToCreate}>
+          Create New Service
+        </Button>
+      </header>
+
+      <div>
+        {/* Left Pane: Service Directory Context */}
+        <section>
+          <div>
+            <Input
+              placeholder="Search by Title..."
+              value={state.searchKeyword}
+              onChange={(e) => handlers.setSearchKeyword(e.target.value)}
+            />
+            <Button onClick={handlers.handleSearchSubmit}>Search</Button>
+
+            <Select
+              value={state.routeStatus || "ALL"}
+              onValueChange={handlers.handleFilterChange}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="All Statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Statuses</SelectItem>
+                <SelectItem value="ACTIVE">{STATUS_LABELS.ACTIVE}</SelectItem>
+                <SelectItem value="INACTIVE">{STATUS_LABELS.INACTIVE}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Identity</TableHead>
+                <TableHead>Order</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {state.isListLoading && state.services.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4}>Loading services...</TableCell>
+                </TableRow>
+              ) : state.services.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4}>No services found.</TableCell>
+                </TableRow>
+              ) : (
+                state.services.map(service => (
+                  <TableRow key={service.service_id}>
+                    <TableCell>
+                      <div>
+                        <strong>{service.service_title}</strong>
+                        <div>{service.service_slug}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell>{service.service_displayOrder}</TableCell>
+                    <TableCell>{STATUS_LABELS[service.service_status]}</TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        onClick={() => handlers.navigateToEdit(service.service_id)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => handlers.handleDuplicate(service.service_id)}
+                        disabled={state.isActionLoading}
+                      >
+                        Duplicate
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        onClick={() => handlers.triggerDelete(service.service_id)}
+                        disabled={state.isActionLoading}
+                      >
+                        Delete
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+
+          {/* Pagination Controls */}
+          <div>
+            <Button
+              disabled={state.page <= 1 || state.isListLoading}
+              onClick={() => handlers.handlePageChange(state.page - 1)}
+            >
+              Previous
+            </Button>
+            <span>Page {state.page} of {state.totalPages}</span>
+            <Button
+              disabled={state.page >= state.totalPages || state.isListLoading}
+              onClick={() => handlers.handlePageChange(state.page + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </section>
+
+        {/* Right Pane: Service Configuration Form */}
+        <section>
+          <header>
+            <h2>{state.isEditing ? `Edit: ${state.formValues.title || 'Service'}` : 'Create New Service'}</h2>
+          </header>
+
+          {state.isFormLoading ? (
+            <div>Loading Form Data...</div>
+          ) : (
+            <form onSubmit={e => e.preventDefault()}>
+              <fieldset>
+                <legend>Core Information</legend>
+                <label>
+                  <span>Title</span>
+                  <Input
+                    value={state.formValues.title}
+                    onChange={(e) => handlers.handleFormFieldChange('title', e.target.value)}
+                    placeholder="Enter service title"
+                  />
+                </label>
+                <label>
+                  <span>Slug</span>
+                  <Input
+                    value={state.formValues.slug}
+                    onChange={(e) => handlers.handleFormFieldChange('slug', e.target.value)}
+                    placeholder="example-slug-url"
+                  />
+                  <Button type="button" onClick={handlers.handleGenerateSlug}>Generate Slug</Button>
+                </label>
+                <label>
+                  <span>Description</span>
+                  <Textarea
+                    value={state.formValues.description}
+                    onChange={(e) => handlers.handleFormFieldChange('description', e.target.value)}
+                  />
+                </label>
+              </fieldset>
+
+              <fieldset>
+                <legend>Visual Assets</legend>
+                <label>
+                  <span>Icon URL</span>
+                  <Input
+                    value={state.formValues.iconUrl}
+                    onChange={(e) => handlers.handleFormFieldChange('iconUrl', e.target.value)}
+                  />
+                  {state.formValues.iconUrl && <img src={state.formValues.iconUrl} alt="Icon Preview" />}
+                </label>
+                <label>
+                  <span>Image URL</span>
+                  <Input
+                    value={state.formValues.imageUrl}
+                    onChange={(e) => handlers.handleFormFieldChange('imageUrl', e.target.value)}
+                  />
+                  {state.formValues.imageUrl && <img src={state.formValues.imageUrl} alt="Image Preview" />}
+                </label>
+              </fieldset>
+
+              <fieldset>
+                <legend>Value Proposition / Benefits</legend>
+                <div>
+                  {state.formValues.benefits.map((benefit, index) => (
+                    <div key={index}>
+                      <Input
+                        value={benefit}
+                        onChange={(e) => handlers.handleBenefitChange(index, e.target.value)}
+                        placeholder="e.g. Free Cancellation"
+                      />
+                      <Button variant="outline" size="icon" onClick={() => handlers.handleBenefitMoveUp(index)} disabled={index === 0}>Up</Button>
+                      <Button variant="outline" size="icon" onClick={() => handlers.handleBenefitMoveDown(index)} disabled={index === state.formValues.benefits.length - 1}>Down</Button>
+                      <Button variant="destructive" onClick={() => handlers.handleBenefitRemove(index)}>Remove</Button>
+                    </div>
+                  ))}
+                  <Button type="button" onClick={handlers.handleBenefitAdd}>Add Benefit</Button>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>Display Logic</legend>
+                <label>
+                  <span>Display Order</span>
+                  <Input
+                    type="number"
+                    value={state.formValues.displayOrder}
+                    onChange={(e) => handlers.handleFormFieldChange('displayOrder', Number(e.target.value))}
+                  />
+                </label>
+                <label>
+                  <span>Visibility Status</span>
+                  <Select
+                    value={state.formValues.status}
+                    onValueChange={(val: ServiceStatus) => handlers.handleFormFieldChange('status', val)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ACTIVE">{STATUS_LABELS.ACTIVE}</SelectItem>
+                      <SelectItem value="INACTIVE">{STATUS_LABELS.INACTIVE}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </label>
+              </fieldset>
+
+              <footer>
+                <Button type="button" variant="outline" onClick={handlers.handleRevert} disabled={state.isSaving}>
+                  Revert Changes
+                </Button>
+                <Button type="button" onClick={handlers.handleSave} disabled={state.isSaving}>
+                  {state.isEditing ? 'Update Service' : 'Save Service'}
+                </Button>
+              </footer>
+            </form>
+          )}
+        </section>
+      </div>
+
+      <Dialog open={!!state.deletingId} onOpenChange={(isOpen) => !isOpen && handlers.cancelDelete()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Delete</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to permanently delete this service? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={handlers.cancelDelete} disabled={state.isActionLoading}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handlers.confirmDelete} disabled={state.isActionLoading}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </main>
+  );
+};

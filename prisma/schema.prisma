@@ -1,0 +1,300 @@
+generator client {
+  provider = "prisma-client-js"
+  output = "../prisma-generated/client"
+}
+
+
+datasource db {
+  provider = "mysql"
+  url      = "mysql://root:pzprod@database-prod-lts.cluster-c7wk8uc6itjv.us-west-2.rds.amazonaws.com:3306/proj_48c78f50_snap_20260423_003727_579"
+}
+
+enum memberrole {
+  CUSTOMER
+  ADMIN
+}
+
+enum memberstatus {
+  ACTIVE
+  DISABLED
+}
+
+enum carstatus {
+  AVAILABLE
+  UNAVAILABLE
+  MAINTENANCE
+}
+
+enum transmissiontype {
+  MANUAL
+  AUTOMATIC
+}
+
+enum fueltype {
+  PETROL
+  DIESEL
+  HYBRID
+  ELECTRIC
+}
+
+enum bookingstatus {
+  PENDING
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum bookingratetype {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum locationstatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum servicestatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum faqstatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum faqcategory {
+  BOOKING
+  DOCUMENTS
+  PAYMENT
+  INSURANCE
+  AIRPORT_PICKUP
+}
+
+enum testimonialstatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum articlestatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum articlecategory {
+  DRIVING_GUIDE
+  AIRPORT_RENTAL
+  ROAD_TRIP
+  TRAVEL_TIPS
+  BUSINESS_TRAVEL
+}
+
+enum inquirystatus {
+  UNREAD
+  READ
+}
+
+model member {
+  id             String        @id @default(uuid()) @db.VarChar(36)
+  account        String        @unique @db.VarChar(50)
+  password       String        @db.VarChar(255)
+  email          String        @unique @db.VarChar(100)
+  name           String?       @db.VarChar(100)
+  phone          String?       @db.VarChar(30)
+  avatarUrl      String?       @db.VarChar(700)
+  role           memberrole
+  status         memberstatus  @default(ACTIVE)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
+
+  bookings       booking[]
+}
+
+model carcategory {
+  id             String        @id @default(uuid()) @db.VarChar(36)
+  name           String        @unique @db.VarChar(50)
+  slug           String        @unique @db.VarChar(80)
+  description    String?       @db.Text
+  imageUrl       String?       @db.VarChar(700)
+  displayOrder   Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
+
+  cars           car[]
+}
+
+model car {
+  id                         String            @id @default(uuid()) @db.VarChar(36)
+  categoryId                 String            @db.VarChar(36) // FK → carcategory.id
+  modelName                  String            @db.VarChar(120)
+  slug                       String            @unique @db.VarChar(140)
+  shortDescription           String?           @db.VarChar(255)
+  description                String?           @db.Text
+  primaryImageUrl            String            @db.VarChar(700)
+  year                       Int?              // 单位：年
+  color                      String?           @db.VarChar(50)
+  engine                     String?           @db.VarChar(80)
+  transmission               transmissiontype
+  fuelType                   fueltype
+  seats                      Int               // 单位：个
+  doors                      Int               // 单位：个
+  luggage                    Int               // 单位：件
+  dailyRate                  Decimal           @db.Decimal(10, 2) // 单位：欧元
+  weeklyRate                 Decimal?          @db.Decimal(10, 2) // 单位：欧元
+  monthlyRate                Decimal?          @db.Decimal(10, 2) // 单位：欧元
+  depositAmount              Decimal           @db.Decimal(10, 2) // 单位：欧元
+  minimumAge                 Int               // 单位：岁
+  mileagePolicyText          String?           @db.VarChar(255)
+  fuelPolicyText             String?           @db.VarChar(255)
+  insuranceNote              String?           @db.VarChar(255)
+  driverLicenseRequirement   String?           @db.VarChar(255)
+  amenitiesJson              Json?             // 车辆配置列表，格式：{"items":["AC","GPS","Bluetooth","USB","Cruise Control","Child Seat Available"]}
+  featured                   Boolean           @default(false)
+  sortOrder                  Int               @default(0)
+  status                     carstatus         @default(AVAILABLE)
+  createdAt                  DateTime          @default(now())
+  updatedAt                  DateTime          @default(now()) @updatedAt
+
+  category                   carcategory       @relation(fields: [categoryId], references: [id])
+  gallery                    carimage[]
+  bookings                   booking[]
+}
+
+model carimage {
+  id             String        @id @default(uuid()) @db.VarChar(36)
+  carId          String        @db.VarChar(36) // FK → car.id
+  imageUrl       String        @db.VarChar(700)
+  altText        String?       @db.VarChar(120)
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
+
+  car            car           @relation(fields: [carId], references: [id])
+
+  @@index([carId, sortOrder])
+}
+
+model location {
+  id             String          @id @default(uuid()) @db.VarChar(36)
+  name           String          @unique @db.VarChar(120)
+  slug           String          @unique @db.VarChar(140)
+  cityName       String          @db.VarChar(80)
+  description    String?         @db.Text
+  shortNote      String?         @db.VarChar(255)
+  imageUrl       String?         @db.VarChar(700)
+  isAirport      Boolean         @default(false)
+  airportName    String?         @db.VarChar(120)
+  airportCode    String?         @db.VarChar(10)
+  address        String?         @db.VarChar(255)
+  displayOrder   Int             @default(0)
+  status         locationstatus  @default(ACTIVE)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @default(now()) @updatedAt
+
+  pickupBookings  booking[]      @relation("booking_pickup_location")
+  dropoffBookings booking[]      @relation("booking_dropoff_location")
+}
+
+model booking {
+  id                         String           @id @default(uuid()) @db.VarChar(36)
+  bookingCode                String           @unique @db.VarChar(30)
+  memberId                   String           @db.VarChar(36) // FK → member.id
+  carId                      String           @db.VarChar(36) // FK → car.id
+  pickupLocationId           String           @db.VarChar(36) // FK → location.id
+  dropoffLocationId          String           @db.VarChar(36) // FK → location.id
+  pickupDate                 DateTime
+  returnDate                 DateTime
+  totalDays                  Int              // 单位：天
+  oneWay                     Boolean          @default(false)
+  rateType                   bookingratetype  @default(DAILY)
+  rateAmount                 Decimal          @db.Decimal(10, 2) // 单位：欧元
+  totalPrice                 Decimal          @db.Decimal(10, 2) // 单位：欧元
+  depositAmount              Decimal          @db.Decimal(10, 2) // 单位：欧元
+  customerNameSnapshot       String           @db.VarChar(100)
+  customerEmailSnapshot      String           @db.VarChar(100)
+  customerPhoneSnapshot      String?          @db.VarChar(30)
+  customerMessage            String?          @db.Text
+  adminNotes                 String?          @db.Text
+  status                     bookingstatus    @default(PENDING)
+  createdAt                  DateTime         @default(now())
+  updatedAt                  DateTime         @default(now()) @updatedAt
+
+  member                     member           @relation(fields: [memberId], references: [id])
+  car                        car              @relation(fields: [carId], references: [id])
+  pickupLocation             location         @relation("booking_pickup_location", fields: [pickupLocationId], references: [id])
+  dropoffLocation            location         @relation("booking_dropoff_location", fields: [dropoffLocationId], references: [id])
+
+  @@index([memberId, status])
+  @@index([carId, status])
+  @@index([pickupLocationId])
+  @@index([dropoffLocationId])
+}
+
+model service {
+  id             String         @id @default(uuid()) @db.VarChar(36)
+  title          String         @db.VarChar(120)
+  slug           String         @unique @db.VarChar(140)
+  description    String         @db.Text
+  iconUrl        String?        @db.VarChar(700)
+  imageUrl       String?        @db.VarChar(700)
+  benefitsJson   Json?          // 服务优势列表，格式：{"items":["Flexible booking","Premium support","Local Morocco coverage"]}
+  displayOrder   Int            @default(0)
+  status         servicestatus  @default(ACTIVE)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
+}
+
+model faq {
+  id             String       @id @default(uuid()) @db.VarChar(36)
+  question       String       @db.VarChar(255)
+  answer         String       @db.Text
+  category       faqcategory
+  displayOrder   Int          @default(0)
+  status         faqstatus    @default(ACTIVE)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
+}
+
+model testimonial {
+  id             String              @id @default(uuid()) @db.VarChar(36)
+  customerName   String              @db.VarChar(100)
+  photoUrl       String?             @db.VarChar(700)
+  travelerType   String              @db.VarChar(80)
+  rating         Int                 // 单位：分（1-5分）
+  quote          String              @db.Text
+  displayOrder   Int                 @default(0)
+  status         testimonialstatus   @default(ACTIVE)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @default(now()) @updatedAt
+}
+
+model article {
+  id                 String           @id @default(uuid()) @db.VarChar(36)
+  title              String           @db.VarChar(180)
+  slug               String           @unique @db.VarChar(200)
+  featuredImageUrl   String           @db.VarChar(700)
+  category           articlecategory
+  excerpt            String           @db.Text
+  contentJson        Json             // 文章富文本内容，格式：{"blocks":[{"type":"heading","level":2,"text":"..."},{"type":"paragraph","text":"..."},{"type":"list","style":"bullet","items":["..."]}]}
+  tagsJson           Json?            // 文章标签列表，格式：{"items":["driving in morocco","airport rental","road trip"]}
+  estimatedReadTime  Int              // 单位：分钟
+  publishDate        DateTime?
+  status             articlestatus    @default(DRAFT)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @default(now()) @updatedAt
+}
+
+model contactinquiry {
+  id             String         @id @default(uuid()) @db.VarChar(36)
+  name           String         @db.VarChar(100)
+  email          String         @db.VarChar(100)
+  phone          String?        @db.VarChar(30)
+  subject        String         @db.VarChar(150)
+  message        String         @db.Text
+  status         inquirystatus  @default(UNREAD)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @default(now()) @updatedAt
+}

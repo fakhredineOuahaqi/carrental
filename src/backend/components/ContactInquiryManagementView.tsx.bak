@@ -1,0 +1,287 @@
+'use client'
+
+import React from 'react';
+import type { ContactInquiryManagementState, ContactInquiryManagementHandlers } from '@/backend/hooks/useContactInquiryManagement';
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/components/ui/sheet";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
+
+interface Props {
+  state: ContactInquiryManagementState;
+  handlers: ContactInquiryManagementHandlers;
+}
+
+export const ContactInquiryManagementView = ({ state, handlers }: Props) => {
+  return (
+    <div>
+      {/* Page Header Section */}
+      <header>
+        <div>
+          <h2>Contact Inquiries</h2>
+          <p>Review and manage customer messages and support requests</p>
+        </div>
+
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Total Inquiries</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {state.metricsLoading ? <span>...</span> : <span>{state.metrics.total}</span>}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Unread Messages</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {state.metricsLoading ? <span>...</span> : <span>{state.metrics.unread}</span>}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Read Messages</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {state.metricsLoading ? <span>...</span> : <span>{state.metrics.read}</span>}
+            </CardContent>
+          </Card>
+        </div>
+      </header>
+
+      {/* Control Panel & Toolbar Area */}
+      <section>
+        <div>
+          <Tabs value={state.activeTab} onValueChange={handlers.handleTabChange}>
+            <TabsList>
+              <TabsTrigger value="ALL">{state.FILTER_LABELS['ALL']}</TabsTrigger>
+              <TabsTrigger value="UNREAD">{state.FILTER_LABELS['UNREAD']}</TabsTrigger>
+              <TabsTrigger value="READ">{state.FILTER_LABELS['READ']}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+
+        <div>
+          <Input 
+            placeholder="Search by Name, Email, or Subject" 
+            value={state.inputValue}
+            onChange={handlers.handleSearchChange}
+            onCompositionStart={handlers.handleCompositionStart}
+            onCompositionEnd={handlers.handleCompositionEnd}
+          />
+          <Button onClick={handlers.handleRefresh}>Refresh</Button>
+          <Button onClick={handlers.handleExport} variant="outline">Export Data</Button>
+          <Button 
+            onClick={handlers.handleBulkDelete} 
+            disabled={state.selectedIds.length === 0} 
+            variant="destructive"
+          >
+            Delete Selected
+          </Button>
+        </div>
+      </section>
+
+      {/* Data Management Section */}
+      <section>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>
+                <Checkbox 
+                  checked={state.list.length > 0 && state.selectedIds.length === state.list.length}
+                  onCheckedChange={handlers.handleSelectAll}
+                />
+              </TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Sender</TableHead>
+              <TableHead>Subject</TableHead>
+              <TableHead>Date Received</TableHead>
+              <TableHead>Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {state.listLoading ? (
+              <TableRow>
+                <TableCell colSpan={6}>Loading...</TableCell>
+              </TableRow>
+            ) : state.list.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6}>No inquiries found.</TableCell>
+              </TableRow>
+            ) : (
+              state.list.map((item) => (
+                <TableRow key={item.inquiry_id}>
+                  <TableCell>
+                    <Checkbox 
+                      checked={state.selectedIds.includes(item.inquiry_id)}
+                      onCheckedChange={(checked) => handlers.handleRowSelect(item.inquiry_id, checked as boolean)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={item.inquiry_status === 'UNREAD' ? 'default' : 'secondary'}>
+                      {state.STATUS_LABELS[item.inquiry_status]}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div>
+                      <span>{item.inquiry_name}</span>
+                      <br />
+                      <span className="text-xs text-muted-foreground">{item.inquiry_email}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span>{item.inquiry_subject}</span>
+                  </TableCell>
+                  <TableCell>
+                    <div>
+                      <span>{handlers.formatDate(item.inquiry_createdAt)}</span>
+                      <br />
+                      <span className="text-xs text-muted-foreground">{handlers.formatTime(item.inquiry_createdAt)}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Button onClick={() => handlers.handleViewDetail(item.inquiry_id)} variant="ghost" size="sm">
+                        View
+                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm">More</Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent>
+                          <DropdownMenuItem onClick={() => handlers.handleToggleStatus(item.inquiry_id, item.inquiry_status)}>
+                            Mark as {item.inquiry_status === 'UNREAD' ? 'Read' : 'Unread'}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handlers.handleDelete(item.inquiry_id)}>
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+
+        {/* Pagination Footer */}
+        <footer>
+          <div>
+            <span>Showing {Math.min((state.page - 1) * state.pageSize + 1, state.total)} - {Math.min(state.page * state.pageSize, state.total)} of {state.total}</span>
+          </div>
+          <div>
+            <Button 
+              onClick={handlers.goToPrevPage} 
+              disabled={state.page <= 1 || state.listLoading}
+            >
+              Previous
+            </Button>
+            <Button 
+              onClick={handlers.goToNextPage} 
+              disabled={state.page >= state.totalPages || state.listLoading}
+            >
+              Next
+            </Button>
+          </div>
+        </footer>
+      </section>
+
+      {/* Detail View Section (Slide-over Drawer) */}
+      <Sheet open={state.isDrawerOpen} onOpenChange={(open) => !open && handlers.handleCloseDrawer()}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>Inquiry Reference</SheetTitle>
+            <div>
+              <span>ID: {state.detailData?.inquiry_id}</span>
+              {state.detailData && (
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => handlers.handleToggleStatus(state.detailData!.inquiry_id, state.detailData!.inquiry_status)}
+                >
+                  Status: {state.STATUS_LABELS[state.detailData.inquiry_status]}
+                </Button>
+              )}
+            </div>
+          </SheetHeader>
+
+          {state.detailLoading || !state.detailData ? (
+            <div>Loading details...</div>
+          ) : (
+            <div>
+              {/* Sender Profile Block */}
+              <section>
+                <div>
+                  <label>Full Name</label>
+                  <span>{state.detailData.inquiry_name}</span>
+                </div>
+                <div>
+                  <label>Email Address</label>
+                  <span>{state.detailData.inquiry_email}</span>
+                  <Button variant="ghost" size="sm" onClick={() => {
+                    navigator.clipboard.writeText(state.detailData!.inquiry_email);
+                    toast.success('Email copied');
+                  }}>Copy</Button>
+                </div>
+                <div>
+                  <label>Phone Number</label>
+                  <span>{state.detailData.inquiry_phone || 'N/A'}</span>
+                  {state.detailData.inquiry_phone && (
+                    <Button variant="ghost" size="sm" onClick={() => {
+                      navigator.clipboard.writeText(state.detailData!.inquiry_phone!);
+                      toast.success('Phone copied');
+                    }}>Copy</Button>
+                  )}
+                </div>
+                <div>
+                  <label>Received Timestamp</label>
+                  <span>{handlers.formatDate(state.detailData.inquiry_createdAt)} {handlers.formatTime(state.detailData.inquiry_createdAt)}</span>
+                </div>
+              </section>
+
+              {/* Message Content Block */}
+              <section>
+                <h4>{state.detailData.inquiry_subject}</h4>
+                <pre>{state.detailData.inquiry_message}</pre>
+              </section>
+
+              {/* Communication Action Block */}
+              <section>
+                <Button onClick={() => window.location.href = `mailto:${state.detailData!.inquiry_email}?subject=RE: ${state.detailData!.inquiry_subject}`}>
+                  Reply via Email
+                </Button>
+              </section>
+            </div>
+          )}
+
+          <SheetFooter>
+            {state.detailData && (
+              <>
+                <Button 
+                  variant="destructive" 
+                  onClick={() => handlers.handleDelete(state.detailData!.inquiry_id)}
+                >
+                  Delete Inquiry
+                </Button>
+                <Button 
+                  variant="default"
+                  onClick={() => handlers.handleToggleStatus(state.detailData!.inquiry_id, state.detailData!.inquiry_status)}
+                >
+                  Mark as {state.detailData.inquiry_status === 'UNREAD' ? 'Read' : 'Unread'}
+                </Button>
+              </>
+            )}
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

@@ -1,0 +1,302 @@
+'use client'
+
+import React from 'react';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
+import type { FleetState, FleetHandlers } from '@/frontend/hooks/useFleet';
+
+interface Props {
+  state: FleetState;
+  handlers: FleetHandlers;
+}
+
+export const FleetView = ({ state, handlers }: Props) => {
+  return (
+    <main>
+      {/* Hero Section */}
+      <section>
+        <nav>
+          <span>Home / Our Fleet</span>
+        </nav>
+        <h1>The Moroccan Collection</h1>
+        <p>Command the landscape in absolute luxury. Select your vehicle for the ultimate driving experience.</p>
+      </section>
+
+      {/* Filter Console */}
+      <section>
+        <div>
+          {state.loadingFilters ? (
+            <p>Loading filters...</p>
+          ) : (
+            <>
+              {/* Upper Tier: Booking Context */}
+              <div>
+                <div>
+                  <label>Pickup Location</label>
+                  <Select 
+                    value={state.localForm.pickupLocationId} 
+                    onValueChange={(val) => handlers.handleFormFieldChange('pickupLocationId', val)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Pickup Location" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {state.filterOptions?.locations.map(loc => (
+                        <SelectItem key={loc.location_id} value={loc.location_id}>
+                          {loc.location_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label>Drop-off Location</label>
+                  <Select 
+                    value={state.localForm.dropoffLocationId} 
+                    onValueChange={(val) => handlers.handleFormFieldChange('dropoffLocationId', val)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Drop-off Location" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {state.filterOptions?.locations.map(loc => (
+                        <SelectItem key={loc.location_id} value={loc.location_id}>
+                          {loc.location_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label>Rental Period</label>
+                  <div>
+                    <Input 
+                      type="date" 
+                      value={state.localForm.pickupDate} 
+                      onChange={(e) => handlers.handleFormFieldChange('pickupDate', e.target.value)} 
+                      placeholder="Pickup Date"
+                    />
+                    <Input 
+                      type="date" 
+                      value={state.localForm.returnDate} 
+                      onChange={(e) => handlers.handleFormFieldChange('returnDate', e.target.value)} 
+                      placeholder="Return Date"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Button onClick={handlers.handleUpdateSearch}>Update Search</Button>
+                </div>
+              </div>
+
+              <hr />
+
+              {/* Lower Tier: Vehicle Specifications */}
+              <div>
+                <div>
+                  <Tabs value={state.localForm.categoryId || 'all'} onValueChange={handlers.handleCategoryTabChange}>
+                    <TabsList>
+                      <TabsTrigger value="all">All</TabsTrigger>
+                      {state.filterOptions?.categories.map(cat => (
+                        <TabsTrigger key={cat.category_id} value={cat.category_id}>
+                          {cat.category_name}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </Tabs>
+                </div>
+
+                <div>
+                  <div>
+                    <label>Min Price (€)</label>
+                    <Input 
+                      type="number" 
+                      min={state.filterOptions?.priceRange.min}
+                      max={state.filterOptions?.priceRange.max}
+                      value={state.localForm.minPrice} 
+                      onChange={(e) => handlers.handleFormFieldChange('minPrice', e.target.value)} 
+                    />
+                  </div>
+                  <div>
+                    <label>Max Price (€)</label>
+                    <Input 
+                      type="number" 
+                      min={state.filterOptions?.priceRange.min}
+                      max={state.filterOptions?.priceRange.max}
+                      value={state.localForm.maxPrice} 
+                      onChange={(e) => handlers.handleFormFieldChange('maxPrice', e.target.value)} 
+                    />
+                  </div>
+                  <div>
+                    <label>Transmission</label>
+                    <Select 
+                      value={state.localForm.transmission} 
+                      onValueChange={(val) => handlers.handleFormFieldChange('transmission', val)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Any" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="MANUAL">{state.TRANSMISSION_LABELS.MANUAL}</SelectItem>
+                        <SelectItem value="AUTOMATIC">{state.TRANSMISSION_LABELS.AUTOMATIC}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <label>Fuel</label>
+                    <Select 
+                      value={state.localForm.fuelType} 
+                      onValueChange={(val) => handlers.handleFormFieldChange('fuelType', val)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Any" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="PETROL">{state.FUEL_LABELS.PETROL}</SelectItem>
+                        <SelectItem value="DIESEL">{state.FUEL_LABELS.DIESEL}</SelectItem>
+                        <SelectItem value="HYBRID">{state.FUEL_LABELS.HYBRID}</SelectItem>
+                        <SelectItem value="ELECTRIC">{state.FUEL_LABELS.ELECTRIC}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <label>Seats</label>
+                    <Select 
+                      value={state.localForm.seats} 
+                      onValueChange={(val) => handlers.handleFormFieldChange('seats', val)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Any" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {state.filterOptions?.seatsOptions.map(seatCount => (
+                          <SelectItem key={seatCount} value={seatCount.toString()}>
+                            {seatCount} Seats
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* Active Filters Bar */}
+      <section>
+        <div>
+          <span>Showing {state.totalCars} vehicles</span>
+        </div>
+        <div>
+          {state.activeFiltersCount > 0 && (
+            <span>{state.activeFiltersCount} active filters applied.</span>
+          )}
+          <Button variant="link" onClick={handlers.handleClearFilters}>Clear All Filters</Button>
+        </div>
+      </section>
+
+      {/* Fleet Grid / Empty State */}
+      <section>
+        {state.loadingCars ? (
+          <div>Loading fleet inventory...</div>
+        ) : state.carsList.length === 0 ? (
+          <div>
+            <div>🚙</div>
+            <h2>No vehicles currently match your exact criteria.</h2>
+            <p>Availability in key Moroccan locations changes rapidly. Try adjusting your dates or exploring different vehicle categories.</p>
+            <Button onClick={handlers.handleClearFilters}>Reset All Filters</Button>
+          </div>
+        ) : (
+          <div>
+            {state.carsList.map(car => (
+              <Card key={car.car_id}>
+                <CardHeader>
+                  <div>
+                    <img src={car.car_primaryImageUrl} alt={car.car_modelName} />
+                  </div>
+                  <div>{car.category_name}</div>
+                </CardHeader>
+                <CardContent>
+                  <CardTitle>{car.car_modelName}</CardTitle>
+                  <p>{car.car_year} • {car.car_color || 'Standard'}</p>
+                  <div>
+                    <div>
+                      <span>⚙️</span>
+                      <span>{state.TRANSMISSION_LABELS[car.car_transmission]}</span>
+                    </div>
+                    <div>
+                      <span>⛽</span>
+                      <span>{state.FUEL_LABELS[car.car_fuelType]}</span>
+                    </div>
+                    <div>
+                      <span>💺</span>
+                      <span>{car.car_seats} Seats</span>
+                    </div>
+                    <div>
+                      <span>🧳</span>
+                      <span>{car.car_luggage} Bags</span>
+                    </div>
+                  </div>
+                </CardContent>
+                <CardFooter>
+                  <div>
+                    <span>€{car.car_dailyRate.toFixed(2)}</span>
+                    <span> / day</span>
+                  </div>
+                  <div>
+                    <Button variant="outline" onClick={() => handlers.handleViewDetails(car.car_slug)}>
+                      View Details
+                    </Button>
+                    <Button onClick={() => handlers.handleBookNow(car.car_slug)}>
+                      Book Now
+                    </Button>
+                  </div>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Pagination */}
+      {!state.loadingCars && state.totalPages > 1 && (
+        <section>
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious 
+                  onClick={() => state.page > 1 && handlers.handlePageChange(state.page - 1)}
+                  className={state.page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                />
+              </PaginationItem>
+              
+              {Array.from({ length: state.totalPages }).map((_, i) => (
+                <PaginationItem key={i}>
+                  <PaginationLink 
+                    isActive={state.page === i + 1}
+                    onClick={() => handlers.handlePageChange(i + 1)}
+                  >
+                    {i + 1}
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+
+              <PaginationItem>
+                <PaginationNext 
+                  onClick={() => state.page < state.totalPages && handlers.handlePageChange(state.page + 1)}
+                  className={state.page === state.totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </section>
+      )}
+    </main>
+  );
+}

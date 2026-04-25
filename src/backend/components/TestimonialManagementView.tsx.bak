@@ -1,0 +1,287 @@
+'use client'
+
+import React from 'react';
+import { Star, Pencil, Trash, User, Search, X } from 'lucide-react';
+import type { 
+  TestimonialManagementState, 
+  TestimonialManagementHandlers 
+} from '@/backend/hooks/useTestimonialManagement';
+import { STATUS_LABELS, SORT_LABELS } from '@/backend/hooks/useTestimonialManagement';
+
+// shadcn components
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/components/ui/sheet';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+
+interface Props {
+  state: TestimonialManagementState;
+  handlers: TestimonialManagementHandlers;
+}
+
+export const TestimonialManagementView = ({ state, handlers }: Props) => {
+  return (
+    <div>
+      {/* 1. Page Header Section */}
+      <header>
+        <div>
+          <h1>Testimonial Management</h1>
+          <p>Manage customer reviews and control frontend visibility</p>
+        </div>
+        <div>
+          <Button onClick={() => handlers.setIsAdding(true)}>Add New Testimonial</Button>
+        </div>
+      </header>
+
+      {/* 2. Main Content Workspace */}
+      <main>
+        {/* Column A: Left Pane - List View */}
+        <div>
+          {/* Filter & Control Bar */}
+          <div>
+            <Input
+              placeholder="Search by Customer Name"
+              value={state.searchInput}
+              onChange={(e) => handlers.handleSearchChange(e.target.value)}
+              onCompositionStart={() => handlers.handleSearchCompositionStart()}
+              onCompositionEnd={() => handlers.handleSearchCompositionEnd()}
+            />
+            <Select value={state.params.status || 'ALL'} onValueChange={handlers.handleStatusFilterChange}>
+              <SelectTrigger>
+                <SelectValue placeholder="Status Filter" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Status</SelectItem>
+                <SelectItem value="ACTIVE">{STATUS_LABELS['ACTIVE']}</SelectItem>
+                <SelectItem value="INACTIVE">{STATUS_LABELS['INACTIVE']}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={state.sortBy} onValueChange={handlers.handleSortChange}>
+              <SelectTrigger>
+                <SelectValue placeholder="Sort By" />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(SORT_LABELS).map(([key, label]) => (
+                  <SelectItem key={key} value={key}>{label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Data Table */}
+          <div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Traveler Type</TableHead>
+                  <TableHead>Rating</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {state.isLoadingList ? (
+                  <TableRow>
+                    <TableCell colSpan={5}>Loading testimonials...</TableCell>
+                  </TableRow>
+                ) : state.list.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5}>
+                      <div>
+                        <Search />
+                        <p>No testimonials found</p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  state.list.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell>
+                        <div>
+                          {item.photoUrl ? (
+                            <img src={item.photoUrl} alt={item.customerName} />
+                          ) : (
+                            <User />
+                          )}
+                          <span>{item.customerName}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{item.travelerType}</TableCell>
+                      <TableCell>
+                        <div>
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star key={star} fill={item.rating >= star ? 'currentColor' : 'none'} />
+                          ))}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={item.status === 'ACTIVE' ? 'default' : 'secondary'}>
+                          {STATUS_LABELS[item.status]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handlers.navigateToEdit(item.id)}
+                        >
+                          <Pencil />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Pagination */}
+          <div>
+            <Button
+              variant="outline"
+              disabled={state.page === 1 || state.isLoadingList}
+              onClick={() => handlers.setPage(p => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <span>Page {state.page} of {state.totalPages}</span>
+            <Button
+              variant="outline"
+              disabled={state.page >= state.totalPages || state.isLoadingList}
+              onClick={() => handlers.setPage(p => Math.min(state.totalPages, p + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+
+        {/* Column B: Right Pane - Inspector & Form Panel */}
+        <Sheet open={state.isFormOpen} onOpenChange={(open) => !open && handlers.handleCloseForm()}>
+          <SheetContent side="right">
+            <SheetHeader>
+              <SheetTitle>{state.isEditing ? 'Edit Testimonial' : 'New Testimonial'}</SheetTitle>
+            </SheetHeader>
+            
+            {state.isLoadingForm ? (
+              <div>Loading details...</div>
+            ) : (
+              <div>
+                {/* Media Section */}
+                <div>
+                  <Label>Customer Photo (Avatar)</Label>
+                  <div>
+                    {state.formFields.photoUrl ? (
+                      <div>
+                        <img src={state.formFields.photoUrl} alt="Avatar Preview" />
+                        <Button variant="ghost" size="icon" onClick={() => handlers.handleFormFieldChange('photoUrl', null)}>
+                          <X />
+                        </Button>
+                      </div>
+                    ) : (
+                      <User />
+                    )}
+                    <Input type="file" accept="image/*" onChange={handlers.handleImageUpload} disabled={state.isSubmitting} />
+                  </div>
+                </div>
+
+                {/* Customer Details Group */}
+                <div>
+                  <Label>Customer Name</Label>
+                  <Input
+                    value={state.formFields.customerName}
+                    onChange={(e) => handlers.handleTextInputChange('customerName', e.target.value)}
+                    disabled={state.isSubmitting}
+                    placeholder="e.g. John Doe"
+                  />
+                </div>
+                <div>
+                  <Label>Traveler Type</Label>
+                  <Input
+                    value={state.formFields.travelerType}
+                    onChange={(e) => handlers.handleTextInputChange('travelerType', e.target.value)}
+                    disabled={state.isSubmitting}
+                    placeholder="e.g. Solo, Family, Business"
+                  />
+                </div>
+
+                {/* Feedback & Rating Group */}
+                <div>
+                  <Label>Rating (1-5)</Label>
+                  <div>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Button
+                        key={star}
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handlers.handleFormFieldChange('rating', star)}
+                        disabled={state.isSubmitting}
+                      >
+                        <Star fill={state.formFields.rating >= star ? 'currentColor' : 'none'} />
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label>Review Quote</Label>
+                  <Textarea
+                    value={state.formFields.quote}
+                    onChange={(e) => handlers.handleTextInputChange('quote', e.target.value)}
+                    disabled={state.isSubmitting}
+                    placeholder="Enter customer review text..."
+                  />
+                </div>
+
+                {/* Control & Visibility Group */}
+                <div>
+                  <Label>Display Order (Lower is first)</Label>
+                  <Input
+                    type="number"
+                    value={state.formFields.displayOrder.toString()}
+                    onChange={(e) => handlers.handleFormFieldChange('displayOrder', parseInt(e.target.value) || 0)}
+                    disabled={state.isSubmitting}
+                  />
+                </div>
+                <div>
+                  <Label>Visibility Status</Label>
+                  <div>
+                    <Switch
+                      checked={state.formFields.status === 'ACTIVE'}
+                      onCheckedChange={(checked) => handlers.handleFormFieldChange('status', checked ? 'ACTIVE' : 'INACTIVE')}
+                      disabled={state.isSubmitting}
+                    />
+                    <span>{state.formFields.status === 'ACTIVE' ? 'Active (Live)' : 'Inactive (Hidden)'}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <SheetFooter>
+              <div>
+                {state.isEditing && (
+                  <Button variant="destructive" onClick={handlers.handleDelete} disabled={state.isSubmitting || state.isLoadingForm}>
+                    <Trash />
+                    Delete
+                  </Button>
+                )}
+                <div>
+                  <Button variant="outline" onClick={handlers.handleCloseForm} disabled={state.isSubmitting}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handlers.handleSave} disabled={state.isSubmitting || state.isLoadingForm}>
+                    {state.isSubmitting ? 'Saving...' : 'Save Testimonial'}
+                  </Button>
+                </div>
+              </div>
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
+      </main>
+    </div>
+  );
+};

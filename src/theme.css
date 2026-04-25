@@ -1,0 +1,301 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Syne:wght@400;500;600;700;800&display=swap");
+
+@import "tailwindcss";
+
+@theme {
+  /* Colors */
+  --color-background: #080808; /* page root background; midnight obsidian */
+  --color-foreground: #f5f5f5; /* primary text on background; matte platinum */
+  --color-primary: #d4af37; /* main CTA, active states; burnished gold/amber */
+  --color-primary-foreground: #080808; /* text/icon on primary color */
+  --color-secondary: #1a1a1a; /* secondary actions, supporting UI; charcoal */
+  --color-secondary-foreground: #e0e0e0; /* text/icon on secondary color */
+  --color-accent: #b8860b; /* decorative highlights, hover glows; deep amber */
+  --color-accent-foreground: #f5f5f5; /* text/icon on accent color */
+  --color-muted: #222222; /* disabled states, placeholder backgrounds */
+  --color-muted-foreground: #888888; /* secondary/tertiary text, captions */
+  --color-destructive: #8c1c13; /* errors, delete actions */
+  --color-destructive-foreground: #f5f5f5; /* text on destructive */
+  --color-card: #111111; /* card surface; tonal surface on black */
+  --color-card-foreground: #f5f5f5; /* text on card */
+  --color-popover: #141414; /* dropdown/tooltip surface */
+  --color-popover-foreground: #f5f5f5; /* text on popover */
+  --color-border: #2a2a2a; /* default border */
+  --color-input: #161616; /* input field background */
+  --color-ring: #d4af37; /* focus ring; matches primary amber */
+
+  /* Typography */
+  --font-display: "Syne", sans-serif;
+  --font-header: "Syne", sans-serif;
+  --font-body: "Manrope", sans-serif;
+
+  /* Radius */
+  --radius-none: 0px;
+  --radius-sm: 2px;
+  --radius: 4px;
+  --radius-lg: 8px;
+  --radius-full: 9999px;
+
+  /* Shadows & effects */
+  --shadow-card: 0 24px 48px -12px #00000099;
+  --shadow-card-sm: 0 10px 15px -3px #000000b3;
+  --shadow-card-lg: 0 32px 64px -16px #000000cc;
+  --shadow-glow: 0 0 24px -4px #d4af3766;
+
+  /* Motion */
+  --animate-float-up-reveal: float-up-reveal 700ms cubic-bezier(0.16, 1, 0.3, 1)
+    both;
+  --animate-slow-pan-image: slow-pan-image 14s ease-in-out infinite alternate;
+
+  /* Optional named timing tokens (for custom CSS usage) */
+  --transition-base: 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow: 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+
+    /* shadcn/ui variables (direct hex values; no hsl(var(--...)) pattern) */
+    --background: #080808;
+    --foreground: #f5f5f5;
+
+    --card: #111111;
+    --card-foreground: #f5f5f5;
+
+    --popover: #141414;
+    --popover-foreground: #f5f5f5;
+
+    --primary: #d4af37;
+    --primary-foreground: #080808;
+
+    --secondary: #1a1a1a;
+    --secondary-foreground: #e0e0e0;
+
+    --muted: #222222;
+    --muted-foreground: #888888;
+
+    --accent: #b8860b;
+    --accent-foreground: #f5f5f5;
+
+    --destructive: #8c1c13;
+    --destructive-foreground: #f5f5f5;
+
+    --border: #2a2a2a;
+    --input: #161616;
+    --ring: #d4af37;
+
+    /* Non-Tailwind complex values / textures */
+    --texture-grain-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    --glass-inner-highlight: inset 0 1px 0 0 #ffffff1a, inset 1px 0 0 0 #ffffff0d;
+
+    --text-shadow-display: 0 4px 12px #00000099;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: theme(--color-border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+    font-kerning: normal;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: theme(--color-background);
+    color: theme(--color-foreground);
+    font-family: theme(--font-body);
+    text-rendering: geometricPrecision;
+  }
+
+  ::selection {
+    background: theme(--color-primary);
+    color: theme(--color-primary-foreground);
+  }
+
+  /* Accessibility: strong, consistent focus ring */
+  :focus-visible {
+    outline: 2px solid theme(--color-ring);
+    outline-offset: 2px;
+  }
+
+  /* Typography defaults */
+  h1,
+  h2,
+  h3 {
+    font-family: theme(--font-header);
+    color: theme(--color-foreground);
+  }
+
+  h1 {
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
+
+  h2 {
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+
+  h3 {
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.75;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: theme(--color-muted-foreground);
+  }
+
+  /* Scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: theme(--color-border) theme(--color-background);
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: theme(--color-background);
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: theme(--color-border);
+    border-radius: 9999px;
+    border: 2px solid theme(--color-background);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: #3a3a3a;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@keyframes float-up-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slow-pan-image {
+  0% {
+    transform: scale(1.02) translate(0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate(-1%, -1%);
+  }
+}
+
+@layer utilities {
+  /* Text shadow token */
+  .text-shadow-display {
+    text-shadow: var(--text-shadow-display);
+  }
+
+  /* Cinematic grain overlay (opacity cap enforced by utility usage) */
+  .bg-cinematic-grain {
+    background-image: var(--texture-grain-image);
+    background-repeat: repeat;
+    background-size: 200px 200px;
+  }
+
+  /* Optional scanlines/grid overlays (opacity caps handled in markup via opacity-[...]) */
+  .bg-scanlines {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      #ffffff 0px,
+      #ffffff 1px,
+      transparent 3px,
+      transparent 6px
+    );
+    background-size: 100% 6px;
+  }
+
+  .bg-lux-grid {
+    background-image: linear-gradient(#ffffff12 1px, transparent 1px),
+      linear-gradient(90deg, #ffffff12 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: center;
+  }
+
+  /* Glassmorphism edge highlight for floating panels */
+  .glass-edge {
+    box-shadow: var(--glass-inner-highlight);
+  }
+
+  /* Editorial categorization tags */
+  .eyebrow {
+    font-family: theme(--font-body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: theme(--color-muted-foreground);
+  }
+
+  /* Premium icon container */
+  .icon-container-premium {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 9999px;
+    background: color-mix(in oklab, theme(--color-secondary) 80%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: theme(--color-primary);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  /* Better image rendering for cinematic visuals */
+  .img-crisp {
+    image-rendering: auto;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+}

@@ -1,0 +1,122 @@
+'use client'
+import React from 'react'
+import type { FaqCategory } from '@/frontend/actions/Faq'
+import { Button } from '@/components/ui/button'
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from '@/components/ui/accordion'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { FaqState, FaqHandlers } from '@/frontend/hooks/useFaq'
+
+interface Props {
+  state: FaqState
+  handlers: FaqHandlers
+}
+
+export const FaqView = ({ state, handlers }: Props) => {
+  const {
+    loading,
+    faqList,
+    currentCategory,
+    categoryLabels,
+    allCategories,
+    allQuestionsLabel,
+  } = state
+
+  const { handleCategoryClick, handleContactConcierge } = handlers
+
+  return (
+    <div>
+      {/* Section 1: Cinematic Hero Section */}
+      <section>
+        <nav aria-label="breadcrumb">
+          <ol>
+            <li>Home</li>
+            <li>FAQ</li>
+          </ol>
+        </nav>
+        <div>
+          <h1>Client Support & Inquiries</h1>
+          <p>Everything you need to know to ensure a flawless Moroccan journey with our premium fleet.</p>
+        </div>
+      </section>
+
+      {/* Section 2: FAQ Core Interface (Grid Layout) */}
+      <section>
+        {/* Left Column: Category Navigation Sidebar */}
+        <aside>
+          <nav>
+            <h2>Topic Categories</h2>
+            <ul>
+              <li>
+                <Button
+                  variant={currentCategory === null ? 'default' : 'ghost'}
+                  onClick={() => handleCategoryClick(null)}
+                >
+                  {allQuestionsLabel}
+                </Button>
+              </li>
+              {allCategories.map((cat: FaqCategory) => (
+                <li key={cat}>
+                  <Button
+                    variant={currentCategory === cat ? 'default' : 'ghost'}
+                    onClick={() => handleCategoryClick(cat)}
+                  >
+                    {categoryLabels[cat]}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+
+        {/* Right Column: Accordion Content Area */}
+        <main>
+          <header>
+            <h2>
+              {currentCategory ? categoryLabels[currentCategory] : allQuestionsLabel}
+            </h2>
+          </header>
+          
+          {loading ? (
+            <div>
+              <Skeleton />
+              <Skeleton />
+              <Skeleton />
+              <Skeleton />
+            </div>
+          ) : faqList.length === 0 ? (
+            <p>No questions found for this category at the moment.</p>
+          ) : (
+            <Accordion type="multiple">
+              {faqList.map((faq) => (
+                <AccordionItem key={faq.faq_id} value={faq.faq_id}>
+                  <AccordionTrigger>
+                    {faq.faq_question}
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    {faq.faq_answer}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          )}
+        </main>
+      </section>
+
+      {/* Section 3: Premium Concierge CTA Block */}
+      <section>
+        <div>
+          <h2>Require specialized assistance?</h2>
+          <p>Our dedicated concierge team is available around the clock to orchestrate your perfect Moroccan journey.</p>
+          <Button size="lg" onClick={handleContactConcierge}>
+            Contact Concierge
+          </Button>
+        </div>
+      </section>
+    </div>
+  )
+}

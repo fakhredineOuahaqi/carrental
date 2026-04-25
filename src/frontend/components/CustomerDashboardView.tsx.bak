@@ -1,0 +1,211 @@
+'use client'
+import React from 'react';
+import type { CustomerDashboardState, CustomerDashboardHandlers } from '@/frontend/hooks/useCustomerDashboard';
+import { 
+  Card, 
+  CardHeader, 
+  CardTitle, 
+  CardContent 
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { 
+  Table, 
+  TableHeader, 
+  TableRow, 
+  TableHead, 
+  TableBody, 
+  TableCell 
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+
+interface Props {
+  state: CustomerDashboardState;
+  handlers: CustomerDashboardHandlers;
+}
+
+export const CustomerDashboardView = ({ state, handlers }: Props) => {
+  const {
+    stats,
+    statsLoading,
+    bookings,
+    totalBookings,
+    page,
+    bookingsLoading,
+    pageSize,
+    statusLabels
+  } = state;
+
+  const {
+    handleBrowseFleet,
+    handleQuickView,
+    handlePrevPage,
+    handleNextPage
+  } = handlers;
+
+  return (
+    <article>
+      <section>
+        <div>
+          {statsLoading ? (
+            <Skeleton />
+          ) : stats ? (
+            <>
+              <h2>Welcome to the driver's seat, {stats.memberName || 'Customer'}</h2>
+              <p>Your Moroccan journeys and premium reservations at a glance.</p>
+            </>
+          ) : (
+            <>
+              <h2>Welcome to the driver's seat</h2>
+              <p>Your Moroccan journeys and premium reservations at a glance.</p>
+            </>
+          )}
+        </div>
+        <div>
+          <Button onClick={handleBrowseFleet}>
+            Browse Premium Fleet
+          </Button>
+        </div>
+      </section>
+
+      <section>
+        {statsLoading ? (
+          <div>
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
+          </div>
+        ) : stats ? (
+          <div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Active Bookings</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p>{stats.activeCount}</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Completed Rentals</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p>{stats.completedCount}</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Cancelled Bookings</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p>{stats.cancelledCount}</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Total Bookings</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p>{stats.totalCount}</p>
+              </CardContent>
+            </Card>
+          </div>
+        ) : (
+          <div>No statistics data available.</div>
+        )}
+      </section>
+
+      <section>
+        <header>
+          <h3>Recent Bookings</h3>
+        </header>
+        <div>
+          {bookingsLoading ? (
+            <div>
+              <Skeleton />
+              <Skeleton />
+              <Skeleton />
+            </div>
+          ) : bookings.length > 0 ? (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Booking Code</TableHead>
+                    <TableHead>Vehicle</TableHead>
+                    <TableHead>Rental Period</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {bookings.map((booking) => (
+                    <TableRow key={booking.id}>
+                      <TableCell>{booking.bookingCode}</TableCell>
+                      <TableCell>
+                        <img 
+                          src={booking.carPrimaryImageUrl} 
+                          alt={booking.carModelName} 
+                        />
+                        <span>{booking.carModelName}</span>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <span>{booking.pickupDate.substring(0, 10)}</span>
+                          <span> to </span>
+                          <span>{booking.returnDate.substring(0, 10)}</span>
+                        </div>
+                        <div>
+                          <span>{booking.pickupCityName}</span>
+                          <span> to </span>
+                          <span>{booking.dropoffCityName}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge>{statusLabels[booking.status]}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Button 
+                          variant="outline" 
+                          onClick={() => handleQuickView(booking.id)}
+                        >
+                          Quick View
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <div>
+                <Button 
+                  onClick={handlePrevPage} 
+                  disabled={page <= 1}
+                >
+                  Previous
+                </Button>
+                <span>Page {page} of {Math.ceil(totalBookings / pageSize) || 1}</span>
+                <Button 
+                  onClick={handleNextPage} 
+                  disabled={page * pageSize >= totalBookings}
+                >
+                  Next
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div>
+              <p>You have no recent bookings found.</p>
+              <Button onClick={handleBrowseFleet}>
+                Book a Car Now
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
+    </article>
+  );
+};

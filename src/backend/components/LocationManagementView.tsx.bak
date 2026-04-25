@@ -1,0 +1,280 @@
+'use client'
+import React from 'react'
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import type { LocationManagementState, LocationManagementHandlers } from '@/backend/hooks/useLocationManagement'
+
+interface Props {
+  state: LocationManagementState;
+  handlers: LocationManagementHandlers;
+}
+
+export const LocationManagementView = ({ state, handlers }: Props) => {
+  return (
+    <div>
+      {/* Header Actions */}
+      <div>
+        <Select 
+          value={state.statusParam || 'ALL'} 
+          onValueChange={handlers.handleStatusFilterChange}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Filter by Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All Status</SelectItem>
+            <SelectItem value="ACTIVE">{state.statusLabels['ACTIVE']}</SelectItem>
+            <SelectItem value="INACTIVE">{state.statusLabels['INACTIVE']}</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Input 
+          placeholder="Search City or Location..." 
+          value={state.localSearchInput}
+          onChange={(e) => handlers.handleSearchInputChange(e.target.value)}
+          onCompositionStart={handlers.handleCompositionStart}
+          onCompositionEnd={handlers.handleCompositionEnd}
+        />
+
+        <Button onClick={handlers.handleAddClick}>
+          + Add Location
+        </Button>
+      </div>
+
+      {/* Main Table */}
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Location Details</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead>Airport Information</TableHead>
+            <TableHead>Operational Status</TableHead>
+            <TableHead>Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {state.isLoadingList ? (
+            <TableRow>
+              <TableCell>Loading...</TableCell>
+              <TableCell></TableCell>
+              <TableCell></TableCell>
+              <TableCell></TableCell>
+              <TableCell></TableCell>
+            </TableRow>
+          ) : state.locations.length === 0 ? (
+            <TableRow>
+              <TableCell>No locations found.</TableCell>
+              <TableCell></TableCell>
+              <TableCell></TableCell>
+              <TableCell></TableCell>
+              <TableCell></TableCell>
+            </TableRow>
+          ) : (
+            state.locations.map((loc) => (
+              <TableRow key={loc.location_id}>
+                <TableCell>
+                  {loc.location_imageUrl ? (
+                     <img src={loc.location_imageUrl} alt={loc.location_name} />
+                  ) : (
+                     <span>[No Image]</span>
+                  )}
+                  <p>{loc.location_name}</p>
+                  <span>{loc.location_cityName}</span>
+                  {loc.location_address && <span> - {loc.location_address}</span>}
+                </TableCell>
+                <TableCell>
+                  {loc.location_isAirport ? <span>Airport Location</span> : <span>City Location</span>}
+                </TableCell>
+                <TableCell>
+                  {loc.location_isAirport ? (
+                    <>
+                      <p>{loc.location_airportName}</p>
+                      <span>{loc.location_airportCode}</span>
+                    </>
+                  ) : (
+                    <span>-</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  {state.statusLabels[loc.location_status]}
+                </TableCell>
+                <TableCell>
+                  <Button variant="outline" onClick={() => handlers.handleEditClick(loc.location_id)}>
+                    Edit
+                  </Button>
+                  <Button variant="destructive" onClick={() => handlers.handleDeleteClick(loc)}>
+                    Delete
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+
+      {/* Pagination */}
+      {state.totalPages > 1 && (
+        <div>
+          <Button 
+            disabled={state.page <= 1} 
+            onClick={() => handlers.handlePageChange(state.page - 1)}
+          >
+            Previous
+          </Button>
+          <span>Page {state.page} of {state.totalPages}</span>
+          <Button 
+            disabled={state.page >= state.totalPages} 
+            onClick={() => handlers.handlePageChange(state.page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      )}
+
+      {/* Add / Edit Drawer */}
+      <Sheet open={state.isDrawerOpen} onOpenChange={handlers.handleDrawerOpenChange}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>
+              {state.drawerMode === 'ADD' ? 'Add New Location' : 'Edit Location'}
+            </SheetTitle>
+          </SheetHeader>
+          
+          {state.isLoadingDetail ? (
+            <div>Loading details...</div>
+          ) : (
+            <div>
+              {/* Core Identification */}
+              <div>
+                <p>Location Name</p>
+                <Input 
+                  value={state.formData.location_name} 
+                  onChange={(e) => handlers.handleFormChange('location_name', e.target.value)} 
+                />
+              </div>
+              <div>
+                <p>City Name</p>
+                <Input 
+                  value={state.formData.location_cityName} 
+                  onChange={(e) => handlers.handleFormChange('location_cityName', e.target.value)} 
+                />
+              </div>
+              <div>
+                <p>Address</p>
+                <Input 
+                  value={state.formData.location_address} 
+                  onChange={(e) => handlers.handleFormChange('location_address', e.target.value)} 
+                />
+              </div>
+
+              {/* Airport Configuration */}
+              <div>
+                <p>Is Airport Location</p>
+                <Switch 
+                  checked={state.formData.location_isAirport} 
+                  onCheckedChange={(checked) => handlers.handleFormChange('location_isAirport', checked)} 
+                />
+              </div>
+              
+              {state.formData.location_isAirport && (
+                <>
+                  <div>
+                    <p>Airport Name</p>
+                    <Input 
+                      value={state.formData.location_airportName} 
+                      onChange={(e) => handlers.handleFormChange('location_airportName', e.target.value)} 
+                    />
+                  </div>
+                  <div>
+                    <p>Airport Code</p>
+                    <Input 
+                      value={state.formData.location_airportCode} 
+                      onChange={(e) => handlers.handleFormChange('location_airportCode', e.target.value)} 
+                    />
+                  </div>
+                </>
+              )}
+
+              {/* Media & Content */}
+              <div>
+                <p>Image URL</p>
+                <Input 
+                  value={state.formData.location_imageUrl} 
+                  onChange={(e) => handlers.handleFormChange('location_imageUrl', e.target.value)} 
+                  placeholder="https://..."
+                />
+              </div>
+              <div>
+                <p>Short Note</p>
+                <Input 
+                  value={state.formData.location_shortNote} 
+                  onChange={(e) => handlers.handleFormChange('location_shortNote', e.target.value)} 
+                />
+              </div>
+              <div>
+                <p>Full Description</p>
+                <Textarea 
+                  value={state.formData.location_description} 
+                  onChange={(e) => handlers.handleFormChange('location_description', e.target.value)} 
+                />
+              </div>
+
+              {/* Visibility */}
+              <div>
+                <p>Status</p>
+                <Select 
+                  value={state.formData.location_status} 
+                  onValueChange={(val: any) => handlers.handleFormChange('location_status', val)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ACTIVE">{state.statusLabels['ACTIVE']}</SelectItem>
+                    <SelectItem value="INACTIVE">{state.statusLabels['INACTIVE']}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+
+          <SheetFooter>
+            <Button variant="outline" onClick={() => handlers.handleDrawerOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handlers.handleSave} disabled={state.isSaving || state.isLoadingDetail}>
+              Save Location
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!state.deleteTarget} onOpenChange={(open) => !open && handlers.closeDeleteDialog()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Location</DialogTitle>
+          </DialogHeader>
+          <div>
+            <p>Are you sure you want to delete {state.deleteTarget?.location_name}?</p>
+            <p>This action cannot be undone. Locations tied to active bookings cannot be deleted.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={handlers.closeDeleteDialog}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handlers.confirmDelete} disabled={state.isDeleting}>
+              Confirm Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
